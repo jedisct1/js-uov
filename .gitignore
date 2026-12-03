@@ -1,0 +1,33 @@
+_.log
+.cache
+.DS_Store
+.env
+.env.development.local
+.env.local
+.env.production.local
+.env.test.local
+.eslintcache
+.idea
+*.lcov
+*.tgz
+*.tsbuildinfo
+*~
+# caches
+# code coverage
+# dependencies (bun install)
+# dotenv environment variable files
+# Finder (MacOS) folder config
+# IntelliJ based IDEs
+# logs
+# output
+# Temporary files
+uov.bundle.js
+coverage
+dist
+LOG.md
+logs
+node_modules
+out
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+.swival
+tmp/

@@ -1,5 +1,5 @@
 /**
- * Generates the end of src/shake256.ts. Run `bun scripts/gen-keccak.ts` after changing it.
+ * Generates the end of src/shake256.ts. Run `bun scripts/gen-keccak.ts && bun run format` after changing it.
  *
  * Lanes are split into their even and odd bits, so that rotating a lane only means rotating two words.
  * Rounds go back and forth between two buffers, and compute the column parities of the next round along the way, so only one row of the state has to be in registers at a time.

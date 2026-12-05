@@ -50,6 +50,54 @@ export function wordsFor(bits: number, count: number): number {
 }
 
 /**
+ * Copies `count` packed vectors into words, so that each one starts on a word boundary.
+ *
+ * The padding is cleared, and the source and the destination must not overlap.
+ */
+export function loadVectors(
+	src: Uint8Array,
+	srcOff: number,
+	count: number,
+	vectorBytes: number,
+	dst: Int32Array,
+	dstOff: number,
+	words: number,
+): void {
+	const out = bytesOf(dst);
+	if (vectorBytes === words * 4) {
+		out.set(src.subarray(srcOff, srcOff + count * vectorBytes), dstOff * 4);
+		return;
+	}
+	for (let i = 0; i < count; i++) {
+		const from = srcOff + i * vectorBytes;
+		const to = (dstOff + i * words) * 4;
+		out.set(src.subarray(from, from + vectorBytes), to);
+		out.fill(0, to + vectorBytes, to + words * 4);
+	}
+}
+
+export function storeVectors(
+	src: Int32Array,
+	srcOff: number,
+	count: number,
+	words: number,
+	dst: Uint8Array,
+	dstOff: number,
+	vectorBytes: number,
+): void {
+	const bytes = bytesOf(src);
+	if (vectorBytes === words * 4) {
+		const from = srcOff * 4;
+		dst.set(bytes.subarray(from, from + count * vectorBytes), dstOff);
+		return;
+	}
+	for (let i = 0; i < count; i++) {
+		const from = (srcOff + i * words) * 4;
+		dst.set(bytes.subarray(from, from + vectorBytes), dstOff + i * vectorBytes);
+	}
+}
+
+/**
  * Multiplies every element of a word by x.
  */
 export function double(bits: number, t: number): number {

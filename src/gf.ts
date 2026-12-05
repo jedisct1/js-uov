@@ -9,6 +9,10 @@
  * Single elements are always read through a byte view, and the word operations never cross a byte, so the CPU's byte order doesn't matter.
  */
 
+import { MUL_ADD4, MUL_ADD8HI, MUL_ADD8LO } from "./gf-backend.js";
+
+const MUL_ADD = { 4: [MUL_ADD4], 8: [MUL_ADD8LO, MUL_ADD8HI] };
+
 export function bytesOf(words: Int32Array): Uint8Array {
 	return new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
 }
@@ -95,6 +99,81 @@ export function storeVectors(
 		const from = (srcOff + i * words) * 4;
 		dst.set(bytes.subarray(from, from + vectorBytes), dstOff + i * vectorBytes);
 	}
+}
+
+/**
+ * Computes `C += A * B`, where `A[r][k]` is `e[eOff + r * eStride + k]`.
+ *
+ * B has `inner` rows and C has `rows` rows, `bStride` and `cStride` words apart, and only their first `words` words are used.
+ */
+export function mulAdd(
+	bits: number,
+	e: Uint8Array,
+	eOff: number,
+	eStride: number,
+	inner: number,
+	b: Int32Array,
+	bOff: number,
+	bStride: number,
+	c: Int32Array,
+	cOff: number,
+	cStride: number,
+	rows: number,
+	words: number,
+): void {
+	for (const byWidth of MUL_ADD[bits as 4 | 8]) {
+		const wide = byWidth[3]!;
+		let w = 0;
+		for (; w + 4 <= words; w += 4) {
+			wide(
+				e,
+				eOff,
+				eStride,
+				inner,
+				b,
+				bOff + w,
+				bStride,
+				c,
+				cOff + w,
+				cStride,
+				rows,
+			);
+		}
+		if (w < words) {
+			const narrow = byWidth[words - w - 1]!;
+			narrow(
+				e,
+				eOff,
+				eStride,
+				inner,
+				b,
+				bOff + w,
+				bStride,
+				c,
+				cOff + w,
+				cStride,
+				rows,
+			);
+		}
+	}
+}
+
+/**
+ * Same as mulAdd, for a single row of C.
+ */
+export function mulAddRow(
+	bits: number,
+	e: Uint8Array,
+	eOff: number,
+	inner: number,
+	b: Int32Array,
+	bOff: number,
+	bStride: number,
+	c: Int32Array,
+	cOff: number,
+	words: number,
+): void {
+	mulAdd(bits, e, eOff, 0, inner, b, bOff, bStride, c, cOff, 0, 1, words);
 }
 
 /**

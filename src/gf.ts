@@ -9,6 +9,46 @@
  * Single elements are always read through a byte view, and the word operations never cross a byte, so the CPU's byte order doesn't matter.
  */
 
+export function bytesOf(words: Int32Array): Uint8Array {
+	return new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
+}
+
+/**
+ * Returns a copy of `count` packed elements, one per byte.
+ */
+export function unpack(
+	bits: number,
+	packed: Uint8Array,
+	off: number,
+	count: number,
+): Uint8Array {
+	if (bits === 8) return new Uint8Array(packed.subarray(off, off + count));
+	const out = new Uint8Array(count);
+	for (let i = 0; i < count; i++) {
+		out[i] = (packed[off + (i >>> 1)]! >>> ((i & 1) << 2)) & 15;
+	}
+	return out;
+}
+
+export function pack(
+	bits: number,
+	elems: Uint8Array,
+	out: Uint8Array,
+	off: number,
+): void {
+	if (bits === 8) {
+		out.set(elems, off);
+		return;
+	}
+	for (let i = 0; i < elems.length; i += 2) {
+		out[off + (i >>> 1)] = elems[i]! | (elems[i + 1]! << 4);
+	}
+}
+
+export function wordsFor(bits: number, count: number): number {
+	return Math.ceil((count * bits) / 32);
+}
+
 /**
  * Multiplies every element of a word by x.
  */

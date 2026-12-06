@@ -4,4 +4,6 @@ export {
 	UOV_IP,
 	UOV_IS,
 	UOV_V,
+	UovError,
+	type UovErrorCode,
 } from "./uov.js";

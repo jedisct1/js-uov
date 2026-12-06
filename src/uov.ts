@@ -10,6 +10,26 @@ const SEED_LEN = 32;
 const SALT_LEN = 16;
 
 /**
+ * What went wrong:
+ * - `InvalidLength`: the key, seed or signature doesn't have the right size for this variant
+ * - `InvalidSignature`: the signature doesn't match the message and the public key, so don't trust the message
+ */
+export type UovErrorCode = "InvalidLength" | "InvalidSignature";
+
+/**
+ * The error thrown when a key or a signature isn't valid.
+ */
+export class UovError extends Error {
+	readonly code: UovErrorCode;
+
+	constructor(code: UovErrorCode, message: string) {
+		super(message);
+		this.name = "UovError";
+		this.code = code;
+	}
+}
+
+/**
  * A variant of UOV. Pick one of the ones defined here, usually `UOV_IS`.
  */
 class Params {

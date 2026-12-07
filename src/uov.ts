@@ -4,11 +4,15 @@
  * Each matrix entry is a vector of m field elements, one per equation, padded to whole words.
  */
 
-import { loadVectors, storeVectors, wordsFor } from "./gf.js";
+import { aes128CtrKeystream } from "./aes-ctr.js";
+import { loadVectors, mulAdd, storeVectors, unpack, wordsFor } from "./gf.js";
+import { randomBytes } from "./random.js";
+import { Shake256 } from "./shake256.js";
 import { constantTimeEqual } from "./utils.js";
 import { type Rows, rowStarts } from "./verify.js";
 
 const SEED_LEN = 32;
+const PK_SEED_LEN = 16;
 const SALT_LEN = 16;
 
 /**
@@ -30,6 +34,20 @@ export class UovError extends Error {
 		this.code = code;
 	}
 }
+
+/**
+ * Returns `length` secure random bytes.
+ */
+export type RandomSource = (length: number) => Uint8Array;
+
+let newPublicKey: (params: Params, entries: Int32Array) => PublicKey;
+let newSecretKey: (
+	params: Params,
+	seed: Uint8Array,
+	oBytes: Uint8Array,
+	p1: Int32Array,
+	s: Int32Array,
+) => SecretKey;
 
 /**
  * A variant of UOV. Pick one of the ones defined here, usually `UOV_IS`.
@@ -87,6 +105,153 @@ class Params {
 		this.secretKeyLen = SEED_LEN + this.vinegarBytes * m + p12Len;
 		this.signatureLen = (n * bits) / 8 + SALT_LEN;
 	}
+
+	/**
+	 * @internal
+	 * Expands P1 and P2 from the public seed, into a buffer that has room for P3.
+	 */
+	expandP12(pkSeed: Uint8Array): Int32Array {
+		const pk = new Int32Array(this.entries * this.words);
+		const p12 = new Uint8Array(this.vectorBytes * this.p12Entries);
+		aes128CtrKeystream(pkSeed, p12);
+		loadVectors(p12, 0, this.p12Entries, this.vectorBytes, pk, 0, this.words);
+		return pk;
+	}
+
+	/**
+	 * @internal
+	 * Computes everything a key pair is made of, from a 32-byte seed.
+	 */
+	expandSeed(seed: Uint8Array): {
+		oBytes: Uint8Array;
+		pk: Int32Array;
+		s: Int32Array;
+	} {
+		const { bits, v, m: o, words, rows } = this;
+		const h = new Uint8Array(PK_SEED_LEN + this.vinegarBytes * o);
+		const xof = new Shake256();
+		xof.update(seed);
+		xof.finalize(h);
+		const pkSeed = h.subarray(0, PK_SEED_LEN);
+		const oBytes = h.subarray(PK_SEED_LEN);
+		const oElems = unpack(bits, oBytes, 0, v * o); // column by column
+		const pk = this.expandP12(pkSeed);
+		const p1 = pk.subarray(0, this.p1Entries * words);
+		const p2 = pk.subarray(p1.length, this.p12Entries * words);
+		const p3 = pk.subarray(this.p12Entries * words);
+
+		// a = P1 * O + P2
+		const a = p2.slice();
+		for (let i = 0; i < v; i++) {
+			const row = rows.p1[i]! + i * words;
+			mulAdd(
+				bits,
+				oElems,
+				i,
+				v,
+				v - i,
+				p1,
+				row,
+				words,
+				a,
+				i * o * words,
+				words,
+				o,
+				words,
+			);
+		}
+
+		// S = a + P1^T * O
+		const s = a.slice();
+		const column = new Int32Array(v * words);
+		for (let k = 0; k < v; k++) {
+			for (let i = 0; i <= k; i++) {
+				const at = rows.p1[i]! + k * words;
+				column.set(p1.subarray(at, at + words), i * words);
+			}
+			mulAdd(
+				bits,
+				oElems,
+				0,
+				v,
+				k + 1,
+				column,
+				0,
+				words,
+				s,
+				k * o * words,
+				words,
+				o,
+				words,
+			);
+		}
+
+		// P3 = UT(O^T * a)
+		const ota = new Int32Array(o * o * words);
+		for (let j = 0; j < o; j++) {
+			mulAdd(
+				bits,
+				oElems,
+				0,
+				v,
+				v,
+				a,
+				j * words,
+				o * words,
+				ota,
+				j * o * words,
+				words,
+				o,
+				words,
+			);
+		}
+		for (let r = 0, at = 0; r < o; r++) {
+			for (let c = r; c < o; c++, at += words) {
+				const rc = (r * o + c) * words;
+				const cr = (c * o + r) * words;
+				for (let w = 0; w < words; w++) {
+					p3[at + w] = r === c ? ota[rc + w]! : ota[rc + w]! ^ ota[cr + w]!;
+				}
+			}
+		}
+		return { oBytes, pk, s };
+	}
+
+	/**
+	 * Creates a new key pair.
+	 * @param rng - Source of random bytes (default: Web Crypto)
+	 */
+	keypair(rng: RandomSource = randomBytes): {
+		publicKey: PublicKey;
+		secretKey: SecretKey;
+	} {
+		return this.keypairFromSeed(rng(SEED_LEN));
+	}
+
+	/**
+	 * Creates the key pair that belongs to a seed: the same seed always gives the same keys.
+	 *
+	 * Get the seed from a secure random generator, and keep it private: anyone who has it can sign.
+	 * @param seed - 32-byte secret seed
+	 */
+	keypairFromSeed(seed: Uint8Array): {
+		publicKey: PublicKey;
+		secretKey: SecretKey;
+	} {
+		if (seed.length !== SEED_LEN) {
+			throw new UovError(
+				"InvalidLength",
+				`The seed must be ${SEED_LEN} bytes long, not ${seed.length}`,
+			);
+		}
+		const { oBytes, pk, s } = this.expandSeed(seed);
+		const p1 = pk.slice(0, this.p1Entries * this.words);
+
+		return {
+			publicKey: newPublicKey(this, pk),
+			secretKey: newSecretKey(this, seed, oBytes, p1, s),
+		};
+	}
 }
 
 /**
@@ -98,6 +263,10 @@ export class PublicKey {
 	/** The variant this key is for. */
 	readonly params: Params;
 	readonly #entries: Int32Array;
+
+	static {
+		newPublicKey = (params, entries) => new PublicKey(params, entries);
+	}
 
 	private constructor(params: Params, entries: Int32Array) {
 		this.params = params;
@@ -154,6 +323,11 @@ export class SecretKey {
 	readonly #oColumns: Int32Array;
 	readonly #p1: Int32Array;
 	readonly #s: Int32Array;
+
+	static {
+		newSecretKey = (params, seed, oBytes, p1, s) =>
+			new SecretKey(params, seed, oBytes, p1, s);
+	}
 
 	private constructor(
 		params: Params,

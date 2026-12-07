@@ -1,6 +1,7 @@
 export {
 	type Params,
 	PublicKey,
+	type RandomSource,
 	SecretKey,
 	UOV_III,
 	UOV_IP,

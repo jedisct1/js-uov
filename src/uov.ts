@@ -6,6 +6,7 @@
 
 import { loadVectors, storeVectors, wordsFor } from "./gf.js";
 import { constantTimeEqual } from "./utils.js";
+import { type Rows, rowStarts } from "./verify.js";
 
 const SEED_LEN = 32;
 const SALT_LEN = 16;
@@ -58,6 +59,8 @@ class Params {
 	readonly p12Entries: number;
 	/** @internal Entries in P1, P2 and P3. */
 	readonly entries: number;
+	/** @internal Where each row of P1, P2 and P3 starts. */
+	readonly rows: Rows;
 
 	readonly publicKeyLen: number;
 	readonly secretKeyLen: number;
@@ -78,6 +81,7 @@ class Params {
 		this.p1Entries = (v * (v + 1)) / 2;
 		this.p12Entries = this.p1Entries + v * m;
 		this.entries = (n * (n + 1)) / 2;
+		this.rows = rowStarts(n, v, this.words);
 		const p12Len = this.vectorBytes * this.p12Entries;
 		this.publicKeyLen = this.vectorBytes * this.entries;
 		this.secretKeyLen = SEED_LEN + this.vinegarBytes * m + p12Len;

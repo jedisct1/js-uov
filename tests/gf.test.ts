@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { bytesOf, inverse, mulAdd } from "../src/gf.ts";
+import { bytesOf, inverse, mulAdd, wordsFor } from "../src/gf.ts";
+import { rowStarts, verifyMap } from "../src/verify.ts";
 
 function mulRef(bits: number, a: number, b: number): number {
 	const poly = bits === 4 ? 0x13 : 0x11b;
@@ -98,4 +99,71 @@ describe("field arithmetic", () => {
 			}
 		}
 	});
+});
+
+/**
+ * Evaluates the public map one element at a time.
+ */
+function naiveMap(
+	bits: number,
+	n: number,
+	v: number,
+	m: number,
+	entries: Int32Array,
+	w: Uint8Array,
+): Uint8Array {
+	const words = wordsFor(bits, m);
+	const bytes = bytesOf(entries);
+	const y = new Uint8Array(words * 4);
+	let e = 0;
+	const add = (i: number, j: number) => {
+		const c = mulRef(bits, w[i]!, w[j]!);
+		for (let k = 0; k < m; k++) {
+			const x = getElem(bits, bytes, e * words * 4, k);
+			setElem(bits, y, 0, k, getElem(bits, y, 0, k) ^ mulRef(bits, c, x));
+		}
+		e++;
+	};
+	for (let i = 0; i < v; i++) for (let j = i; j < v; j++) add(i, j);
+	for (let i = 0; i < v; i++) for (let j = v; j < n; j++) add(i, j);
+	for (let i = v; i < n; i++) for (let j = i; j < n; j++) add(i, j);
+	return y;
+}
+
+describe("public map", () => {
+	const sizes = [
+		[4, 2, 2, 64],
+		[4, 3, 1, 64],
+		[4, 10, 6, 64],
+		[4, 160, 96, 64],
+		[8, 5, 3, 45],
+		[8, 119, 74, 45],
+		[8, 30, 20, 72],
+		[8, 30, 20, 96],
+	];
+	for (const [bits, n, v, m] of sizes) {
+		test(`${bits} bits, n = ${n}, v = ${v}, m = ${m}`, () => {
+			const words = wordsFor(bits!, m!);
+			const entries = new Int32Array(((n! * (n! + 1)) / 2) * words);
+			const view = bytesOf(entries);
+			const used = (m! * bits!) / 8;
+			for (let e = 0; e < entries.length / words; e++) {
+				crypto.getRandomValues(
+					view.subarray(e * words * 4, e * words * 4 + used),
+				);
+			}
+			const mask = (1 << bits!) - 1;
+			const patterns = [
+				crypto.getRandomValues(new Uint8Array(n!)).map((x) => x & mask),
+				new Uint8Array(n!).fill(1),
+				Uint8Array.from({ length: n! }, (_, i) => 1 + ((i >> 1) % mask)),
+				Uint8Array.from({ length: n! }, (_, i) => (i % 3 === 0 ? 0 : mask)),
+			];
+			for (const w of patterns) {
+				const rows = rowStarts(n!, v!, words);
+				const y = verifyMap(bits!, n!, v!, words, rows, entries, w);
+				expect(bytesOf(y)).toEqual(naiveMap(bits!, n!, v!, m!, entries, w));
+			}
+		});
+	}
 });

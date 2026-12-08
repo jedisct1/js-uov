@@ -5,11 +5,18 @@
  */
 
 import { aes128CtrKeystream } from "./aes-ctr.js";
-import { loadVectors, mulAdd, storeVectors, unpack, wordsFor } from "./gf.js";
+import {
+	bytesOf,
+	loadVectors,
+	mulAdd,
+	storeVectors,
+	unpack,
+	wordsFor,
+} from "./gf.js";
 import { randomBytes } from "./random.js";
 import { Shake256 } from "./shake256.js";
 import { constantTimeEqual } from "./utils.js";
-import { type Rows, rowStarts } from "./verify.js";
+import { type Rows, rowStarts, verifyMap } from "./verify.js";
 
 const SEED_LEN = 32;
 const PK_SEED_LEN = 16;
@@ -300,6 +307,34 @@ export class PublicKey {
 		const out = new Uint8Array(p.publicKeyLen);
 		storeVectors(this.#entries, 0, p.entries, p.words, out, 0, p.vectorBytes);
 		return out;
+	}
+
+	/**
+	 * Checks the signature of a message. Only trust the message if this doesn't throw.
+	 * @throws UovError with the code `InvalidSignature` if the signature doesn't match, or `InvalidLength` if it has the wrong size
+	 */
+	verify(msg: Uint8Array, sig: Uint8Array): void {
+		const p = this.params;
+		if (sig.length !== p.signatureLen) {
+			throw new UovError(
+				"InvalidLength",
+				`A ${p.name} signature must be ${p.signatureLen} bytes long, not ${sig.length}`,
+			);
+		}
+		const w = unpack(p.bits, sig, 0, p.n);
+		const y = verifyMap(p.bits, p.n, p.v, p.words, p.rows, this.#entries, w);
+
+		const h = new Shake256();
+		h.update(msg);
+		h.update(sig.subarray(p.signatureLen - SALT_LEN));
+		const digest = new Uint8Array(p.vectorBytes);
+		h.finalize(digest);
+		if (!constantTimeEqual(bytesOf(y).subarray(0, p.vectorBytes), digest)) {
+			throw new UovError(
+				"InvalidSignature",
+				"The signature doesn't match the message and the public key",
+			);
+		}
 	}
 
 	/**

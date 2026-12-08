@@ -82,12 +82,40 @@ function mulAddImplementation(bits: number, width: number, first = 0): string {
 	return lines.join("\n");
 }
 
+/**
+ * For verification: adds public key entries to the bucket of their coefficient.
+ */
+function bucketImplementation(words: number): string {
+	const lines: string[] = [];
+	lines.push(`export function addRows${words}x1(`);
+	lines.push("\tentries: Int32Array, p: number,");
+	lines.push("\tcoefs: Uint8Array, w: Uint8Array, from: number, to: number,");
+	lines.push("\tbuckets: Int32Array,");
+	lines.push("): void {");
+	lines.push(`p = (p + Math.imul(from, ${words})) | 0;`);
+	lines.push(`for (let j = from; j < to; j++) {`);
+	lines.push(`const b = Math.imul(coefs[w[j]!]!, ${words});`);
+	for (let k = 0; k < words; k++) {
+		const at = k === 0 ? "" : ` + ${k}`;
+		lines.push(
+			`buckets[${k === 0 ? "b" : `(b${at}) | 0`}]! ^= entries[${k === 0 ? "p" : `(p${at}) | 0`}]!;`,
+		);
+	}
+	lines.push(`p = (p + ${words}) | 0;`);
+	lines.push("}");
+	lines.push("}");
+	return lines.join("\n");
+}
+
 const implementations = WIDTHS.map((width) => mulAddImplementation(4, width));
 for (const first of [0, 4]) {
 	implementations.push(
 		...WIDTHS.map((width) => mulAddImplementation(8, width, first)),
 	);
 }
+implementations.push(
+	...[8, 12, 18, 24].map((words) => bucketImplementation(words)),
+);
 
 const tables = ["4", "8lo", "8hi"].map((kind) => {
 	const names = WIDTHS.map((width) => `mulAdd${kind}w${width}`);

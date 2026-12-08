@@ -1004,6 +1004,132 @@ export function mulAdd8hiw4(
 	}
 }
 
+export function addRows8x1(
+	entries: Int32Array,
+	p: number,
+	coefs: Uint8Array,
+	w: Uint8Array,
+	from: number,
+	to: number,
+	buckets: Int32Array,
+): void {
+	p = (p + Math.imul(from, 8)) | 0;
+	for (let j = from; j < to; j++) {
+		const b = Math.imul(coefs[w[j]!]!, 8);
+		buckets[b]! ^= entries[p]!;
+		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
+		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
+		buckets[(b + 3) | 0]! ^= entries[(p + 3) | 0]!;
+		buckets[(b + 4) | 0]! ^= entries[(p + 4) | 0]!;
+		buckets[(b + 5) | 0]! ^= entries[(p + 5) | 0]!;
+		buckets[(b + 6) | 0]! ^= entries[(p + 6) | 0]!;
+		buckets[(b + 7) | 0]! ^= entries[(p + 7) | 0]!;
+		p = (p + 8) | 0;
+	}
+}
+
+export function addRows12x1(
+	entries: Int32Array,
+	p: number,
+	coefs: Uint8Array,
+	w: Uint8Array,
+	from: number,
+	to: number,
+	buckets: Int32Array,
+): void {
+	p = (p + Math.imul(from, 12)) | 0;
+	for (let j = from; j < to; j++) {
+		const b = Math.imul(coefs[w[j]!]!, 12);
+		buckets[b]! ^= entries[p]!;
+		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
+		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
+		buckets[(b + 3) | 0]! ^= entries[(p + 3) | 0]!;
+		buckets[(b + 4) | 0]! ^= entries[(p + 4) | 0]!;
+		buckets[(b + 5) | 0]! ^= entries[(p + 5) | 0]!;
+		buckets[(b + 6) | 0]! ^= entries[(p + 6) | 0]!;
+		buckets[(b + 7) | 0]! ^= entries[(p + 7) | 0]!;
+		buckets[(b + 8) | 0]! ^= entries[(p + 8) | 0]!;
+		buckets[(b + 9) | 0]! ^= entries[(p + 9) | 0]!;
+		buckets[(b + 10) | 0]! ^= entries[(p + 10) | 0]!;
+		buckets[(b + 11) | 0]! ^= entries[(p + 11) | 0]!;
+		p = (p + 12) | 0;
+	}
+}
+
+export function addRows18x1(
+	entries: Int32Array,
+	p: number,
+	coefs: Uint8Array,
+	w: Uint8Array,
+	from: number,
+	to: number,
+	buckets: Int32Array,
+): void {
+	p = (p + Math.imul(from, 18)) | 0;
+	for (let j = from; j < to; j++) {
+		const b = Math.imul(coefs[w[j]!]!, 18);
+		buckets[b]! ^= entries[p]!;
+		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
+		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
+		buckets[(b + 3) | 0]! ^= entries[(p + 3) | 0]!;
+		buckets[(b + 4) | 0]! ^= entries[(p + 4) | 0]!;
+		buckets[(b + 5) | 0]! ^= entries[(p + 5) | 0]!;
+		buckets[(b + 6) | 0]! ^= entries[(p + 6) | 0]!;
+		buckets[(b + 7) | 0]! ^= entries[(p + 7) | 0]!;
+		buckets[(b + 8) | 0]! ^= entries[(p + 8) | 0]!;
+		buckets[(b + 9) | 0]! ^= entries[(p + 9) | 0]!;
+		buckets[(b + 10) | 0]! ^= entries[(p + 10) | 0]!;
+		buckets[(b + 11) | 0]! ^= entries[(p + 11) | 0]!;
+		buckets[(b + 12) | 0]! ^= entries[(p + 12) | 0]!;
+		buckets[(b + 13) | 0]! ^= entries[(p + 13) | 0]!;
+		buckets[(b + 14) | 0]! ^= entries[(p + 14) | 0]!;
+		buckets[(b + 15) | 0]! ^= entries[(p + 15) | 0]!;
+		buckets[(b + 16) | 0]! ^= entries[(p + 16) | 0]!;
+		buckets[(b + 17) | 0]! ^= entries[(p + 17) | 0]!;
+		p = (p + 18) | 0;
+	}
+}
+
+export function addRows24x1(
+	entries: Int32Array,
+	p: number,
+	coefs: Uint8Array,
+	w: Uint8Array,
+	from: number,
+	to: number,
+	buckets: Int32Array,
+): void {
+	p = (p + Math.imul(from, 24)) | 0;
+	for (let j = from; j < to; j++) {
+		const b = Math.imul(coefs[w[j]!]!, 24);
+		buckets[b]! ^= entries[p]!;
+		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
+		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
+		buckets[(b + 3) | 0]! ^= entries[(p + 3) | 0]!;
+		buckets[(b + 4) | 0]! ^= entries[(p + 4) | 0]!;
+		buckets[(b + 5) | 0]! ^= entries[(p + 5) | 0]!;
+		buckets[(b + 6) | 0]! ^= entries[(p + 6) | 0]!;
+		buckets[(b + 7) | 0]! ^= entries[(p + 7) | 0]!;
+		buckets[(b + 8) | 0]! ^= entries[(p + 8) | 0]!;
+		buckets[(b + 9) | 0]! ^= entries[(p + 9) | 0]!;
+		buckets[(b + 10) | 0]! ^= entries[(p + 10) | 0]!;
+		buckets[(b + 11) | 0]! ^= entries[(p + 11) | 0]!;
+		buckets[(b + 12) | 0]! ^= entries[(p + 12) | 0]!;
+		buckets[(b + 13) | 0]! ^= entries[(p + 13) | 0]!;
+		buckets[(b + 14) | 0]! ^= entries[(p + 14) | 0]!;
+		buckets[(b + 15) | 0]! ^= entries[(p + 15) | 0]!;
+		buckets[(b + 16) | 0]! ^= entries[(p + 16) | 0]!;
+		buckets[(b + 17) | 0]! ^= entries[(p + 17) | 0]!;
+		buckets[(b + 18) | 0]! ^= entries[(p + 18) | 0]!;
+		buckets[(b + 19) | 0]! ^= entries[(p + 19) | 0]!;
+		buckets[(b + 20) | 0]! ^= entries[(p + 20) | 0]!;
+		buckets[(b + 21) | 0]! ^= entries[(p + 21) | 0]!;
+		buckets[(b + 22) | 0]! ^= entries[(p + 22) | 0]!;
+		buckets[(b + 23) | 0]! ^= entries[(p + 23) | 0]!;
+		p = (p + 24) | 0;
+	}
+}
+
 export const MUL_ADD4 = [mulAdd4w1, mulAdd4w2, mulAdd4w3, mulAdd4w4];
 export const MUL_ADD8LO = [mulAdd8low1, mulAdd8low2, mulAdd8low3, mulAdd8low4];
 export const MUL_ADD8HI = [mulAdd8hiw1, mulAdd8hiw2, mulAdd8hiw3, mulAdd8hiw4];

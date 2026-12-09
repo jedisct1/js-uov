@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bytesOf, inverse, mulAdd, wordsFor } from "../src/gf.ts";
+import { bytesOf, inverse, mulAdd, pack, solve, wordsFor } from "../src/gf.ts";
 import { rowStarts, verifyMap } from "../src/verify.ts";
 
 function mulRef(bits: number, a: number, b: number): number {
@@ -99,6 +99,53 @@ describe("field arithmetic", () => {
 			}
 		}
 	});
+});
+
+describe("solve", () => {
+	for (const [bits, unknowns] of [
+		[4, 64],
+		[8, 45],
+		[8, 72],
+		[8, 96],
+		[4, 3],
+		[8, 1],
+	] as const) {
+		test(`${bits} bits, ${unknowns} unknowns`, () => {
+			const words = wordsFor(bits, unknowns);
+			let solved = 0;
+			for (let round = 0; round < 64; round++) {
+				const l = new Int32Array((unknowns + 1) * words);
+				const bytes = bytesOf(l);
+				for (let c = 0; c <= unknowns; c++) {
+					pack(bits, randomElems(bits, unknowns), bytes, c * words * 4);
+				}
+				const singular = round % 8 === 7 && unknowns > 5;
+				if (singular) l.copyWithin(5 * words, 0, words);
+				if (round % 2 === 0) {
+					for (let c = 0; c < Math.min(3, unknowns); c++) {
+						setElem(bits, bytes, c * words * 4, 0, 0);
+					}
+				}
+				const original = new Uint8Array(bytes);
+				const x = solve(bits, l, words, unknowns);
+				if (x === null) continue;
+				expect(singular).toBe(false);
+				for (let i = 0; i < unknowns; i++) {
+					let sum = getElem(bits, original, unknowns * words * 4, i);
+					for (let c = 0; c < unknowns; c++) {
+						sum ^= mulRef(
+							bits,
+							x[c]!,
+							getElem(bits, original, c * words * 4, i),
+						);
+					}
+					expect(sum).toBe(0);
+				}
+				solved++;
+			}
+			expect(solved).toBeGreaterThan(20);
+		});
+	}
 });
 
 /**

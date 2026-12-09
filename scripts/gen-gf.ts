@@ -107,7 +107,39 @@ function bucketImplementation(words: number): string {
 	return lines.join("\n");
 }
 
+/**
+ * Adds `e[eOff + r] * B` to every row r of C, given `B * x^p` for each bit p, one after the other.
+ */
+function scaleImplementation(bits: number): string {
+	const planes = Array.from({ length: bits }, (_, p) => p);
+	const lines: string[] = [];
+	lines.push(`export function scaleAdd${bits}(`);
+	lines.push("\tmultiples: Int32Array, e: Uint8Array, eOff: number,");
+	lines.push(
+		"\tc: Int32Array, cOff: number, cStride: number, rows: number, words: number,",
+	);
+	lines.push("): void {");
+	lines.push("for (let r = 0; r < rows; r++) {");
+	lines.push("const a = e[(eOff + r) | 0]!;");
+	for (const p of planes) lines.push(`const m${p} = (a << ${31 - p}) >> 31;`);
+	lines.push("for (let w = 0, at = cOff; w < words; w++, at++) {");
+	const terms = planes.map((p) => {
+		const at =
+			p === 0
+				? "w"
+				: `(w + ${p === 1 ? "words" : `Math.imul(words, ${p})`}) | 0`;
+		return `(multiples[${at}]! & m${p})`;
+	});
+	lines.push(`c[at]! ^= ${terms.join(" ^ ")};`);
+	lines.push("}");
+	lines.push("cOff = (cOff + cStride) | 0;");
+	lines.push("}");
+	lines.push("}");
+	return lines.join("\n");
+}
+
 const implementations = WIDTHS.map((width) => mulAddImplementation(4, width));
+implementations.push(scaleImplementation(4), scaleImplementation(8));
 for (const first of [0, 4]) {
 	implementations.push(
 		...WIDTHS.map((width) => mulAddImplementation(8, width, first)),

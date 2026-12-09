@@ -9,7 +9,13 @@
  * Single elements are always read through a byte view, and the word operations never cross a byte, so the CPU's byte order doesn't matter.
  */
 
-import { MUL_ADD4, MUL_ADD8HI, MUL_ADD8LO } from "./gf-backend.js";
+import {
+	MUL_ADD4,
+	MUL_ADD8HI,
+	MUL_ADD8LO,
+	scaleAdd4,
+	scaleAdd8,
+} from "./gf-backend.js";
 
 const MUL_ADD = { 4: [MUL_ADD4], 8: [MUL_ADD8LO, MUL_ADD8HI] };
 
@@ -215,4 +221,91 @@ export function inverse(bits: number, a: number): number {
 	const a63 = mul(bits, mul(bits, a30, a30), a3);
 	const a127 = mul(bits, mul(bits, a63, a63), a);
 	return mul(bits, a127, a127);
+}
+
+/**
+ * Solves a square linear system in constant time, and changes `l` while doing it.
+ *
+ * The first `unknowns` rows of `l` are the columns of the matrix, and the last one is the right-hand side.
+ *
+ * When a pivot is 0, a later column is added to fix it.
+ * Like in rust-uov, only the 64 bits starting at the pivot are searched, which misses about once every 2^64 rows of a random system.
+ *
+ * Returns null if the system couldn't be solved.
+ */
+export function solve(
+	bits: number,
+	l: Int32Array,
+	words: number,
+	unknowns: number,
+): Uint8Array | null {
+	const bytes = bytesOf(l);
+	const rowBytes = words * 4;
+	const mask = (1 << bits) - 1;
+	const window = 64 / bits;
+	const row = new Uint8Array(unknowns + 1);
+	const factors = new Uint8Array(window);
+	const picks = new Int32Array(unknowns * window);
+	const multiples = new Int32Array(bits * words);
+	const scaled = multiples.subarray(0, words);
+	const scaleAdd = bits === 4 ? scaleAdd4 : scaleAdd8;
+	let solvable = -1;
+
+	for (let i = 0; i < unknowns; i++) {
+		const byte = (i * bits) >>> 3;
+		const shift = (i * bits) & 7;
+		const columns = i * words;
+		for (let t = 0, at = i * rowBytes + byte; t <= unknowns - i; t++) {
+			row[t] = (bytes[at]! >>> shift) & mask;
+			at += rowBytes;
+		}
+		// So that the elimination also scales the pivot row.
+		bytes[i * rowBytes + byte]! ^= 1 << shift;
+
+		const candidates = Math.min(unknowns - i, window);
+		let found = 0;
+		let pivot = 0;
+		for (let t = 0; t < candidates; t++) {
+			const nonzero = ((row[t]! + mask) << (31 - bits)) >> 31;
+			const first = nonzero & ~found;
+			found |= nonzero;
+			pivot |= row[t]! & first;
+			picks[i * window + t] = t === 0 ? 0 : first;
+		}
+		solvable &= found;
+
+		const inv = inverse(bits, pivot);
+		factors[0] = inv;
+		for (let t = 1; t < candidates; t++) {
+			factors[t] = inv & picks[i * window + t]!;
+		}
+		scaled.fill(0);
+		mulAddRow(
+			bits,
+			factors,
+			0,
+			candidates,
+			l,
+			columns,
+			words,
+			scaled,
+			0,
+			words,
+		);
+		for (let p = words; p < multiples.length; p++) {
+			multiples[p] = double(bits, multiples[p - words]!);
+		}
+		scaleAdd(multiples, row, 1, l, columns + words, words, unknowns - i, words);
+	}
+	if (solvable === 0) return null;
+
+	const x = unpack(bits, bytes, unknowns * rowBytes, unknowns);
+	// Undo the column additions.
+	for (let i = unknowns - 1; i >= 0; i--) {
+		const candidates = Math.min(unknowns - i, window);
+		for (let t = 1; t < candidates; t++) {
+			x[i + t]! ^= x[i]! & picks[i * window + t]!;
+		}
+	}
+	return x;
 }

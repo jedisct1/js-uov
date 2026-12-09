@@ -312,6 +312,68 @@ export function mulAdd4w4(
 	}
 }
 
+export function scaleAdd4(
+	multiples: Int32Array,
+	e: Uint8Array,
+	eOff: number,
+	c: Int32Array,
+	cOff: number,
+	cStride: number,
+	rows: number,
+	words: number,
+): void {
+	for (let r = 0; r < rows; r++) {
+		const a = e[(eOff + r) | 0]!;
+		const m0 = (a << 31) >> 31;
+		const m1 = (a << 30) >> 31;
+		const m2 = (a << 29) >> 31;
+		const m3 = (a << 28) >> 31;
+		for (let w = 0, at = cOff; w < words; w++, at++) {
+			c[at]! ^=
+				(multiples[w]! & m0) ^
+				(multiples[(w + words) | 0]! & m1) ^
+				(multiples[(w + Math.imul(words, 2)) | 0]! & m2) ^
+				(multiples[(w + Math.imul(words, 3)) | 0]! & m3);
+		}
+		cOff = (cOff + cStride) | 0;
+	}
+}
+
+export function scaleAdd8(
+	multiples: Int32Array,
+	e: Uint8Array,
+	eOff: number,
+	c: Int32Array,
+	cOff: number,
+	cStride: number,
+	rows: number,
+	words: number,
+): void {
+	for (let r = 0; r < rows; r++) {
+		const a = e[(eOff + r) | 0]!;
+		const m0 = (a << 31) >> 31;
+		const m1 = (a << 30) >> 31;
+		const m2 = (a << 29) >> 31;
+		const m3 = (a << 28) >> 31;
+		const m4 = (a << 27) >> 31;
+		const m5 = (a << 26) >> 31;
+		const m6 = (a << 25) >> 31;
+		const m7 = (a << 24) >> 31;
+		for (let w = 0, at = cOff; w < words; w++, at++) {
+			c[at]! ^=
+				(multiples[w]! & m0) ^
+				(multiples[(w + words) | 0]! & m1) ^
+				(multiples[(w + Math.imul(words, 2)) | 0]! & m2) ^
+				(multiples[(w + Math.imul(words, 3)) | 0]! & m3) ^
+				(multiples[(w + Math.imul(words, 4)) | 0]! & m4) ^
+				(multiples[(w + Math.imul(words, 5)) | 0]! & m5) ^
+				(multiples[(w + Math.imul(words, 6)) | 0]! & m6) ^
+				(multiples[(w + Math.imul(words, 7)) | 0]! & m7);
+		}
+		cOff = (cOff + cStride) | 0;
+	}
+}
+
 export function mulAdd8low1(
 	e: Uint8Array,
 	eOff: number,

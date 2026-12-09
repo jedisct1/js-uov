@@ -9,6 +9,9 @@ import {
 	bytesOf,
 	loadVectors,
 	mulAdd,
+	mulAddRow,
+	pack,
+	solve,
 	storeVectors,
 	unpack,
 	wordsFor,
@@ -26,11 +29,13 @@ const SALT_LEN = 16;
  * What went wrong:
  * - `InvalidLength`: the key, seed or signature doesn't have the right size for this variant
  * - `InvalidSignature`: the signature doesn't match the message and the public key, so don't trust the message
+ * - `SigningFailed`: none of the 255 signing attempts worked, which only happens with a corrupted secret key
  */
-export type UovErrorCode = "InvalidLength" | "InvalidSignature";
+export type UovErrorCode =
+	"InvalidLength" | "InvalidSignature" | "SigningFailed";
 
 /**
- * The error thrown when a key or a signature isn't valid.
+ * The error thrown when a key or a signature isn't valid, or when signing failed.
  */
 export class UovError extends Error {
 	readonly code: UovErrorCode;
@@ -432,6 +437,85 @@ export class SecretKey {
 		const sOff = p1Off + p1Entries * vectorBytes;
 		storeVectors(this.#s, 0, v * m, words, out, sOff, vectorBytes);
 		return out;
+	}
+
+	/**
+	 * Signs a message, and returns only the signature.
+	 *
+	 * Signing the same message twice gives different signatures, and both are valid.
+	 * @param rng - Source of random bytes (default: Web Crypto)
+	 * @throws UovError with the code `SigningFailed` if the secret key is corrupted
+	 */
+	sign(msg: Uint8Array, rng: RandomSource = randomBytes): Uint8Array {
+		const p = this.params;
+		const { bits, v, m: o, words, vinegarWords, vinegarBytes, rows } = p;
+		const salt = rng(SALT_LEN);
+
+		const h = new Shake256();
+		h.update(msg);
+		h.update(salt);
+		const y = new Uint8Array(p.vectorBytes);
+		h.clone().finalize(y);
+		h.update(this.#seed);
+
+		const vinegar = new Int32Array(vinegarWords);
+		const vinegarBytesView = bytesOf(vinegar).subarray(0, vinegarBytes);
+		const l = new Int32Array((o + 1) * words);
+		const rhs = o * words;
+		const px = new Int32Array(v * words);
+		// pqov also tries ctr = 255, but then returns an error even if it worked.
+		for (let ctr = 0; ctr < 255; ctr++) {
+			const hv = h.clone();
+			hv.update(Uint8Array.of(ctr));
+			hv.finalize(vinegarBytesView);
+			const vin = unpack(bits, vinegarBytesView, 0, v);
+
+			// L * x = y - v^T * P1 * v, where L = v^T * S
+			l.fill(0);
+			mulAddRow(bits, vin, 0, v, this.#s, 0, rhs, l, 0, rhs);
+			bytesOf(l).set(y, rhs * 4);
+			px.fill(0);
+			for (let i = 0; i < v; i++) {
+				const row = rows.p1[i]! + i * words;
+				mulAddRow(
+					bits,
+					vin,
+					i,
+					v - i,
+					this.#p1,
+					row,
+					words,
+					px,
+					i * words,
+					words,
+				);
+			}
+			mulAddRow(bits, vin, 0, v, px, 0, words, l, rhs, words);
+			const x = solve(bits, l, words, o);
+			if (x === null) continue;
+
+			mulAddRow(
+				bits,
+				x,
+				0,
+				o,
+				this.#oColumns,
+				0,
+				vinegarWords,
+				vinegar,
+				0,
+				vinegarWords,
+			);
+			const sig = new Uint8Array(p.signatureLen);
+			sig.set(vinegarBytesView);
+			pack(bits, x, sig, vinegarBytes);
+			sig.set(salt, p.signatureLen - SALT_LEN);
+			return sig;
+		}
+		throw new UovError(
+			"SigningFailed",
+			"Signing failed after 255 attempts, so the secret key is probably corrupted",
+		);
 	}
 }
 

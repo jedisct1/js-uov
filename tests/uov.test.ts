@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
 	type Params,
+	PublicKey,
+	SecretKey,
 	UOV_III,
 	UOV_IP,
 	UOV_IS,
@@ -24,6 +26,20 @@ for (const p of variants) {
 	describe(p.name, () => {
 		const { publicKey, secretKey } = p.keypair();
 		const msg = new TextEncoder().encode("hello");
+
+		test("keys can be saved and loaded again", () => {
+			// A buffer that the caller changes afterwards.
+			const bytes = Buffer.from(secretKey.toBytes());
+			const loaded = SecretKey.fromBytes(p, bytes);
+			bytes.fill(0);
+			expect(loaded.toBytes()).toEqual(secretKey.toBytes());
+			publicKey.verify(msg, loaded.sign(msg));
+			const loadedPk = PublicKey.fromBytes(p, publicKey.toBytes());
+			expect(loadedPk.equals(publicKey)).toBe(true);
+			expect(p.keypair().publicKey.equals(publicKey)).toBe(false);
+			const otherVariant = p === UOV_IS ? UOV_IP : UOV_IS;
+			expect(otherVariant.keypair().publicKey.equals(publicKey)).toBe(false);
+		});
 
 		test("signatures only verify for the right message and key", () => {
 			const sig = secretKey.sign(msg);

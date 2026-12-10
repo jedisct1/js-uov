@@ -56,5 +56,18 @@ for (const p of variants) {
 			}
 			for (const fn of invalid) expect(errorCode(fn)).toBe("InvalidSignature");
 		});
+
+		test("wrong sizes are rejected", () => {
+			for (const diff of [-1, 1]) {
+				const wrong = (len: number) => new Uint8Array(len + diff);
+				const calls = [
+					() => publicKey.verify(msg, wrong(p.signatureLen)),
+					() => PublicKey.fromBytes(p, wrong(p.publicKeyLen)),
+					() => SecretKey.fromBytes(p, wrong(p.secretKeyLen)),
+					() => p.keypairFromSeed(wrong(32)),
+				];
+				for (const fn of calls) expect(errorCode(fn)).toBe("InvalidLength");
+			}
+		});
 	});
 }

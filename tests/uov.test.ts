@@ -69,5 +69,10 @@ for (const p of variants) {
 				for (const fn of calls) expect(errorCode(fn)).toBe("InvalidLength");
 			}
 		});
+
+		test("a corrupted secret key can't sign", () => {
+			const zero = SecretKey.fromBytes(p, new Uint8Array(p.secretKeyLen));
+			expect(errorCode(() => zero.sign(msg))).toBe("SigningFailed");
+		});
 	});
 }

@@ -1090,6 +1090,94 @@ export function addRows8x1(
 	}
 }
 
+export function addRows8x2(
+	entries: Int32Array,
+	p: number,
+	q: number,
+	coefs: Uint8Array,
+	w: Uint8Array,
+	from: number,
+	to: number,
+	buckets: Int32Array,
+): void {
+	p = (p + Math.imul(from, 8)) | 0;
+	q = (q + Math.imul(from, 8)) | 0;
+	for (let j = from; j < to; j++) {
+		const b = Math.imul(coefs[w[j]!]!, 8);
+		buckets[b]! ^= entries[p]! ^ entries[q]!;
+		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]! ^ entries[(q + 1) | 0]!;
+		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]! ^ entries[(q + 2) | 0]!;
+		buckets[(b + 3) | 0]! ^= entries[(p + 3) | 0]! ^ entries[(q + 3) | 0]!;
+		buckets[(b + 4) | 0]! ^= entries[(p + 4) | 0]! ^ entries[(q + 4) | 0]!;
+		buckets[(b + 5) | 0]! ^= entries[(p + 5) | 0]! ^ entries[(q + 5) | 0]!;
+		buckets[(b + 6) | 0]! ^= entries[(p + 6) | 0]! ^ entries[(q + 6) | 0]!;
+		buckets[(b + 7) | 0]! ^= entries[(p + 7) | 0]! ^ entries[(q + 7) | 0]!;
+		p = (p + 8) | 0;
+		q = (q + 8) | 0;
+	}
+}
+
+export function addRows8x4(
+	entries: Int32Array,
+	p: number,
+	q: number,
+	r: number,
+	s: number,
+	coefs: Uint8Array,
+	w: Uint8Array,
+	from: number,
+	to: number,
+	buckets: Int32Array,
+): void {
+	p = (p + Math.imul(from, 8)) | 0;
+	q = (q + Math.imul(from, 8)) | 0;
+	r = (r + Math.imul(from, 8)) | 0;
+	s = (s + Math.imul(from, 8)) | 0;
+	for (let j = from; j < to; j++) {
+		const b = Math.imul(coefs[w[j]!]!, 8);
+		buckets[b]! ^= entries[p]! ^ entries[q]! ^ entries[r]! ^ entries[s]!;
+		buckets[(b + 1) | 0]! ^=
+			entries[(p + 1) | 0]! ^
+			entries[(q + 1) | 0]! ^
+			entries[(r + 1) | 0]! ^
+			entries[(s + 1) | 0]!;
+		buckets[(b + 2) | 0]! ^=
+			entries[(p + 2) | 0]! ^
+			entries[(q + 2) | 0]! ^
+			entries[(r + 2) | 0]! ^
+			entries[(s + 2) | 0]!;
+		buckets[(b + 3) | 0]! ^=
+			entries[(p + 3) | 0]! ^
+			entries[(q + 3) | 0]! ^
+			entries[(r + 3) | 0]! ^
+			entries[(s + 3) | 0]!;
+		buckets[(b + 4) | 0]! ^=
+			entries[(p + 4) | 0]! ^
+			entries[(q + 4) | 0]! ^
+			entries[(r + 4) | 0]! ^
+			entries[(s + 4) | 0]!;
+		buckets[(b + 5) | 0]! ^=
+			entries[(p + 5) | 0]! ^
+			entries[(q + 5) | 0]! ^
+			entries[(r + 5) | 0]! ^
+			entries[(s + 5) | 0]!;
+		buckets[(b + 6) | 0]! ^=
+			entries[(p + 6) | 0]! ^
+			entries[(q + 6) | 0]! ^
+			entries[(r + 6) | 0]! ^
+			entries[(s + 6) | 0]!;
+		buckets[(b + 7) | 0]! ^=
+			entries[(p + 7) | 0]! ^
+			entries[(q + 7) | 0]! ^
+			entries[(r + 7) | 0]! ^
+			entries[(s + 7) | 0]!;
+		p = (p + 8) | 0;
+		q = (q + 8) | 0;
+		r = (r + 8) | 0;
+		s = (s + 8) | 0;
+	}
+}
+
 export function addRows12x1(
 	entries: Int32Array,
 	p: number,

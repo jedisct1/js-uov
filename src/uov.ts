@@ -48,9 +48,38 @@ export class UovError extends Error {
 }
 
 /**
+ * A hash function with an output of any size (a XOF), to use instead of SHAKE256.
+ *
+ * It also hashes the secret seed, so it has to be a cryptographic one that runs in constant time.
+ *
+ * BLAKE3, KT128, SHAKE128 and TurboSHAKE128 are strong enough for NIST level 1.
+ * For levels 3 and 5, use TurboSHAKE256 or KT256.
+ */
+export interface Xof {
+	update(data: Uint8Array): void;
+
+	/**
+	 * Returns an independent copy of the current state.
+	 */
+	clone(): Xof;
+
+	/**
+	 * Fills the whole buffer with the hash. The XOF isn't used after that.
+	 */
+	finalize(out: Uint8Array): void;
+}
+
+/**
+ * Returns a new XOF every time it's called.
+ */
+export type XofFactory = () => Xof;
+
+/**
  * Returns `length` secure random bytes.
  */
 export type RandomSource = (length: number) => Uint8Array;
+
+const shake256: XofFactory = () => new Shake256();
 
 let newPublicKey: (params: Params, entries: Int32Array) => PublicKey;
 let newSecretKey: (
@@ -338,6 +367,14 @@ export class PublicKey {
 	 * @throws UovError with the code `InvalidSignature` if the signature doesn't match, or `InvalidLength` if it has the wrong size
 	 */
 	verify(msg: Uint8Array, sig: Uint8Array): void {
+		this.verifyWithXof(msg, sig, shake256);
+	}
+
+	/**
+	 * Checks a signature made by `SecretKey.signWithXof()` with the same XOF.
+	 * @throws UovError with the code `InvalidSignature` if the signature doesn't match, or `InvalidLength` if it has the wrong size
+	 */
+	verifyWithXof(msg: Uint8Array, sig: Uint8Array, xof: XofFactory): void {
 		const p = this.params;
 		if (sig.length !== p.signatureLen) {
 			throw new UovError(
@@ -348,7 +385,7 @@ export class PublicKey {
 		const w = unpack(p.bits, sig, 0, p.n);
 		const y = verifyMap(p.bits, p.n, p.v, p.words, p.rows, this.#entries, w);
 
-		const h = new Shake256();
+		const h = xof();
 		h.update(msg);
 		h.update(sig.subarray(p.signatureLen - SALT_LEN));
 		const digest = new Uint8Array(p.vectorBytes);
@@ -501,16 +538,32 @@ export class SecretKey {
 	 * @throws UovError with the code `SigningFailed` if the secret key is corrupted
 	 */
 	sign(msg: Uint8Array, rng: RandomSource = randomBytes): Uint8Array {
+		return this.signWithXof(msg, shake256, rng);
+	}
+
+	/**
+	 * Signs a message with another XOF than SHAKE256, such as BLAKE3 or KT128.
+	 *
+	 * Only `PublicKey.verifyWithXof()` with the same XOF can verify the signature.
+	 * @param rng - Source of random bytes (default: Web Crypto)
+	 * @throws UovError with the code `SigningFailed` if the secret key is corrupted
+	 */
+	signWithXof(
+		msg: Uint8Array,
+		xof: XofFactory,
+		rng: RandomSource = randomBytes,
+	): Uint8Array {
 		const p = this.params;
 		const { bits, v, m: o, words, vinegarWords, vinegarBytes, rows } = p;
 		const salt = rng(SALT_LEN);
 
-		const h = new Shake256();
+		const h = xof();
 		h.update(msg);
 		h.update(salt);
 		const y = new Uint8Array(p.vectorBytes);
 		h.clone().finalize(y);
-		h.update(this.#seed);
+		// A copy, so that a custom XOF can't change the key.
+		h.update(this.#seed.slice());
 
 		const vinegar = new Int32Array(vinegarWords);
 		const vinegarBytesView = bytesOf(vinegar).subarray(0, vinegarBytes);

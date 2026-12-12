@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { blake3 } from "@noble/hashes/blake3.js";
 import {
 	type Params,
 	PublicKey,
@@ -8,6 +9,7 @@ import {
 	UOV_IS,
 	UOV_V,
 	UovError,
+	type Xof,
 } from "../src/index.ts";
 
 function errorCode(fn: () => unknown): string | undefined {
@@ -18,6 +20,30 @@ function errorCode(fn: () => unknown): string | undefined {
 		return (e as UovError).code;
 	}
 	return undefined;
+}
+
+class Blake3Xof implements Xof {
+	constructor(private hasher = blake3.create()) {}
+
+	update(data: Uint8Array): void {
+		this.hasher.update(data);
+	}
+
+	clone(): Xof {
+		return new Blake3Xof(this.hasher.clone());
+	}
+
+	finalize(out: Uint8Array): void {
+		this.hasher.xofInto(out);
+	}
+}
+
+// Clears everything it's given, after hashing it.
+class ClearingXof extends Blake3Xof {
+	override update(data: Uint8Array): void {
+		super.update(data);
+		data.fill(0);
+	}
 }
 
 const variants: Params[] = [UOV_IS, UOV_IP, UOV_III, UOV_V];
@@ -82,6 +108,19 @@ for (const p of variants) {
 		test("a corrupted secret key can't sign", () => {
 			const zero = SecretKey.fromBytes(p, new Uint8Array(p.secretKeyLen));
 			expect(errorCode(() => zero.sign(msg))).toBe("SigningFailed");
+		});
+
+		test("another XOF can be used, and it can't change the key", () => {
+			const xof = () => new Blake3Xof();
+			const sig = secretKey.signWithXof(msg, xof);
+			publicKey.verifyWithXof(msg, sig, xof);
+			expect(errorCode(() => publicKey.verify(msg, sig))).toBe(
+				"InvalidSignature",
+			);
+
+			const seed = secretKey.seed();
+			secretKey.signWithXof(new Uint8Array(8), () => new ClearingXof());
+			expect(secretKey.seed()).toEqual(seed);
 		});
 	});
 }

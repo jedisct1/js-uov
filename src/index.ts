@@ -1,3 +1,4 @@
+export { Shake256 } from "./shake256.js";
 export {
 	type Params,
 	PublicKey,
@@ -9,4 +10,6 @@ export {
 	UOV_V,
 	UovError,
 	type UovErrorCode,
+	type Xof,
+	type XofFactory,
 } from "./uov.js";

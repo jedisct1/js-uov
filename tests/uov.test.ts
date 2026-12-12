@@ -28,12 +28,19 @@ for (const p of variants) {
 		const msg = new TextEncoder().encode("hello");
 
 		test("keys can be saved and loaded again", () => {
-			// A buffer that the caller changes afterwards.
+			// Buffers that the caller changes afterwards.
+			const seed = Buffer.from(secretKey.seed());
 			const bytes = Buffer.from(secretKey.toBytes());
-			const loaded = SecretKey.fromBytes(p, bytes);
+			const loaded = [
+				p.keypairFromSeed(seed).secretKey,
+				SecretKey.fromBytes(p, bytes),
+			];
+			seed.fill(0);
 			bytes.fill(0);
-			expect(loaded.toBytes()).toEqual(secretKey.toBytes());
-			publicKey.verify(msg, loaded.sign(msg));
+			for (const sk of loaded) {
+				expect(sk.toBytes()).toEqual(secretKey.toBytes());
+				publicKey.verify(msg, sk.sign(msg));
+			}
 			for (const pk of [publicKey.toBytes(), secretKey.compressedPublicKey()]) {
 				expect(PublicKey.fromBytes(p, pk).equals(publicKey)).toBe(true);
 			}

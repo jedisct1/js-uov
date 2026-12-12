@@ -374,6 +374,8 @@ export class PublicKey {
 
 /**
  * The key that signs messages. Keep it private.
+ *
+ * It's large, but you can save only its `seed()`, which is 32 bytes.
  */
 export class SecretKey {
 	/** The variant this key is for. */
@@ -409,7 +411,7 @@ export class SecretKey {
 	 * Loads a secret key that was saved with `toBytes()`.
 	 *
 	 * Only the size is checked, not that the key works.
-	 * If the seed doesn't match the rest of the key, signing still works, but `compressedPublicKey()` belongs to another key pair.
+	 * If the seed doesn't match the rest of the key, signing still works, but `seed()` and `compressedPublicKey()` belong to another key pair.
 	 * @throws UovError with the code `InvalidLength` if the key has the wrong size for this variant
 	 */
 	static fromBytes(params: Params, bytes: Uint8Array): SecretKey {
@@ -457,6 +459,15 @@ export class SecretKey {
 		const sOff = p1Off + p1Entries * vectorBytes;
 		storeVectors(this.#s, 0, v * m, words, out, sOff, vectorBytes);
 		return out;
+	}
+
+	/**
+	 * 32 bytes that you can save instead of the whole key. Keep them private too.
+	 *
+	 * To get both keys back, use `keypairFromSeed()` with the same variant.
+	 */
+	seed(): Uint8Array {
+		return this.#seed.slice();
 	}
 
 	/**

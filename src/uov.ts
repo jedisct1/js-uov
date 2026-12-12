@@ -147,6 +147,7 @@ class Params {
 		this.compressedPublicKeyLen = PK_SEED_LEN + this.publicKeyLen - p12Len;
 		this.secretKeyLen = SEED_LEN + this.vinegarBytes * m + p12Len;
 		this.signatureLen = (n * bits) / 8 + SALT_LEN;
+		Object.freeze(this);
 	}
 
 	/**

@@ -48,6 +48,10 @@ class ClearingXof extends Blake3Xof {
 
 const variants: Params[] = [UOV_IS, UOV_IP, UOV_III, UOV_V];
 
+test("variants can't be modified", () => {
+	for (const p of variants) expect(Object.isFrozen(p)).toBe(true);
+});
+
 for (const p of variants) {
 	describe(p.name, () => {
 		const { publicKey, secretKey } = p.keypair();

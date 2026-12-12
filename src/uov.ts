@@ -93,6 +93,7 @@ class Params {
 	readonly rows: Rows;
 
 	readonly publicKeyLen: number;
+	readonly compressedPublicKeyLen: number;
 	readonly secretKeyLen: number;
 	readonly signatureLen: number;
 
@@ -114,6 +115,7 @@ class Params {
 		this.rows = rowStarts(n, v, this.words);
 		const p12Len = this.vectorBytes * this.p12Entries;
 		this.publicKeyLen = this.vectorBytes * this.entries;
+		this.compressedPublicKeyLen = PK_SEED_LEN + this.publicKeyLen - p12Len;
 		this.secretKeyLen = SEED_LEN + this.vinegarBytes * m + p12Len;
 		this.signatureLen = (n * bits) / 8 + SALT_LEN;
 	}
@@ -135,6 +137,7 @@ class Params {
 	 * Computes everything a key pair is made of, from a 32-byte seed.
 	 */
 	expandSeed(seed: Uint8Array): {
+		pkSeed: Uint8Array;
 		oBytes: Uint8Array;
 		pk: Int32Array;
 		s: Int32Array;
@@ -226,7 +229,7 @@ class Params {
 				}
 			}
 		}
-		return { oBytes, pk, s };
+		return { pkSeed, oBytes, pk, s };
 	}
 
 	/**
@@ -269,7 +272,7 @@ class Params {
 /**
  * The key that verifies signatures. You can share it with anyone.
  *
- * Load it once and keep it: loading takes longer than verifying a signature.
+ * Load it once and keep it: loading takes longer than verifying a signature, especially if it's compressed.
  */
 export class PublicKey {
 	/** The variant this key is for. */
@@ -286,26 +289,42 @@ export class PublicKey {
 	}
 
 	/**
-	 * Loads a public key that was saved with `toBytes()`.
+	 * Loads a public key, compressed or not.
 	 *
 	 * Only the size is checked, so make sure that you got the key from someone you trust.
 	 * @throws UovError with the code `InvalidLength` if the key has the wrong size for this variant
 	 */
 	static fromBytes(params: Params, bytes: Uint8Array): PublicKey {
-		if (bytes.length !== params.publicKeyLen) {
-			throw new UovError(
-				"InvalidLength",
-				`A ${params.name} public key must be ${params.publicKeyLen} bytes long, not ${bytes.length}`,
-			);
+		const { words, vectorBytes, entries, p12Entries } = params;
+		if (bytes.length === params.publicKeyLen) {
+			const pk = new Int32Array(entries * words);
+			loadVectors(bytes, 0, entries, vectorBytes, pk, 0, words);
+			return new PublicKey(params, pk);
 		}
-		const { words, vectorBytes, entries } = params;
-		const pk = new Int32Array(entries * words);
-		loadVectors(bytes, 0, entries, vectorBytes, pk, 0, words);
-		return new PublicKey(params, pk);
+		if (bytes.length === params.compressedPublicKeyLen) {
+			const pk = params.expandP12(bytes.subarray(0, PK_SEED_LEN));
+			const p3 = entries - p12Entries;
+			loadVectors(
+				bytes,
+				PK_SEED_LEN,
+				p3,
+				vectorBytes,
+				pk,
+				p12Entries * words,
+				words,
+			);
+			return new PublicKey(params, pk);
+		}
+		throw new UovError(
+			"InvalidLength",
+			`A ${params.name} public key must be ${params.publicKeyLen} bytes long, or ${params.compressedPublicKeyLen} bytes if it's compressed, not ${bytes.length}`,
+		);
 	}
 
 	/**
 	 * The whole key as bytes, in the same format as the `pqov` reference code.
+	 *
+	 * Use `SecretKey.compressedPublicKey()` if you want something smaller.
 	 */
 	toBytes(): Uint8Array {
 		const p = this.params;
@@ -343,7 +362,7 @@ export class PublicKey {
 	}
 
 	/**
-	 * Returns true if both keys are the same.
+	 * Returns true if both keys are the same, compressed or not.
 	 */
 	equals(other: PublicKey): boolean {
 		return (
@@ -390,6 +409,7 @@ export class SecretKey {
 	 * Loads a secret key that was saved with `toBytes()`.
 	 *
 	 * Only the size is checked, not that the key works.
+	 * If the seed doesn't match the rest of the key, signing still works, but `compressedPublicKey()` belongs to another key pair.
 	 * @throws UovError with the code `InvalidLength` if the key has the wrong size for this variant
 	 */
 	static fromBytes(params: Params, bytes: Uint8Array): SecretKey {
@@ -436,6 +456,29 @@ export class SecretKey {
 		storeVectors(this.#p1, 0, p1Entries, words, out, p1Off, vectorBytes);
 		const sOff = p1Off + p1Entries * vectorBytes;
 		storeVectors(this.#s, 0, v * m, words, out, sOff, vectorBytes);
+		return out;
+	}
+
+	/**
+	 * The public key in a much smaller format, that `PublicKey.fromBytes()` can load.
+	 *
+	 * It's computed again from the seed every time, so call this once and keep the result.
+	 */
+	compressedPublicKey(): Uint8Array {
+		const p = this.params;
+		const { pkSeed, pk } = p.expandSeed(this.#seed);
+		const out = new Uint8Array(p.compressedPublicKeyLen);
+		out.set(pkSeed);
+		const p3 = p.entries - p.p12Entries;
+		storeVectors(
+			pk,
+			p.p12Entries * p.words,
+			p3,
+			p.words,
+			out,
+			PK_SEED_LEN,
+			p.vectorBytes,
+		);
 		return out;
 	}
 

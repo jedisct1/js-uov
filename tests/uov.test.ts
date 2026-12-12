@@ -34,8 +34,9 @@ for (const p of variants) {
 			bytes.fill(0);
 			expect(loaded.toBytes()).toEqual(secretKey.toBytes());
 			publicKey.verify(msg, loaded.sign(msg));
-			const loadedPk = PublicKey.fromBytes(p, publicKey.toBytes());
-			expect(loadedPk.equals(publicKey)).toBe(true);
+			for (const pk of [publicKey.toBytes(), secretKey.compressedPublicKey()]) {
+				expect(PublicKey.fromBytes(p, pk).equals(publicKey)).toBe(true);
+			}
 			expect(p.keypair().publicKey.equals(publicKey)).toBe(false);
 			const otherVariant = p === UOV_IS ? UOV_IP : UOV_IS;
 			expect(otherVariant.keypair().publicKey.equals(publicKey)).toBe(false);
@@ -63,6 +64,7 @@ for (const p of variants) {
 				const calls = [
 					() => publicKey.verify(msg, wrong(p.signatureLen)),
 					() => PublicKey.fromBytes(p, wrong(p.publicKeyLen)),
+					() => PublicKey.fromBytes(p, wrong(p.compressedPublicKeyLen)),
 					() => SecretKey.fromBytes(p, wrong(p.secretKeyLen)),
 					() => p.keypairFromSeed(wrong(32)),
 				];

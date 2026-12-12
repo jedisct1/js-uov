@@ -150,6 +150,13 @@ class Params {
 	}
 
 	/**
+	 * Serializes a variant as its name.
+	 */
+	toJSON(): string {
+		return this.name;
+	}
+
+	/**
 	 * @internal
 	 * Expands P1 and P2 from the public seed, into a buffer that has room for P3.
 	 */
@@ -505,6 +512,24 @@ export class SecretKey {
 	 */
 	seed(): Uint8Array {
 		return this.#seed.slice();
+	}
+
+	/**
+	 * Only shows the variant, so that logging a key doesn't reveal it.
+	 */
+	toString(): string {
+		return `SecretKey { params: ${this.params.name} }`;
+	}
+
+	/**
+	 * Only shows the variant, so that a key turned into JSON doesn't reveal it.
+	 */
+	toJSON(): { params: string } {
+		return { params: this.params.name };
+	}
+
+	[Symbol.for("nodejs.util.inspect.custom")](): string {
+		return this.toString();
 	}
 
 	/**

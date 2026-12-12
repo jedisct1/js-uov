@@ -122,5 +122,19 @@ for (const p of variants) {
 			secretKey.signWithXof(new Uint8Array(8), () => new ClearingXof());
 			expect(secretKey.seed()).toEqual(seed);
 		});
+
+		test("logging a secret key doesn't show it", () => {
+			const hex = Buffer.from(secretKey.seed()).toString("hex");
+			for (const text of [
+				String(secretKey),
+				JSON.stringify(secretKey),
+				JSON.stringify({ ...secretKey }),
+				Bun.inspect(secretKey),
+			]) {
+				expect(text).toContain(p.name);
+				expect(text).not.toContain(hex);
+				expect(text.length).toBeLessThan(300);
+			}
+		});
 	});
 }

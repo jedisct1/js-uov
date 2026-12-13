@@ -6,8 +6,9 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check src/ tests/ scripts/",
-    "format": "biome check --write src/ tests/ scripts/"
+    "lint": "biome check src/ tests/ bench/ scripts/",
+    "format": "biome check --write src/ tests/ bench/ scripts/",
+    "bench": "bun run bench/benchmark.ts"
   },
   "license": "MIT",
   "devDependencies": {

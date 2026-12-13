@@ -28,7 +28,27 @@
     "format": "biome check --write src/ tests/ bench/ scripts/",
     "bench": "bun run bench/benchmark.ts"
   },
+  "keywords": [
+    "uov",
+    "signature",
+    "post-quantum",
+    "multivariate",
+    "pqc",
+    "cryptography"
+  ],
+  "author": "Frank Denis <github at pureftpd.org>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jedisct1/js-uov.git"
+  },
+  "homepage": "https://github.com/jedisct1/js-uov#readme",
+  "bugs": {
+    "url": "https://github.com/jedisct1/js-uov/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@noble/curves": "^2.5.0",

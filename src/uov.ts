@@ -81,6 +81,16 @@ export type RandomSource = (length: number) => Uint8Array;
 
 const shake256: XofFactory = () => new Shake256();
 
+function random(rng: RandomSource, length: number): Uint8Array {
+	const bytes = rng(length);
+	if (bytes.length !== length) {
+		throw new Error(
+			`The random source returned ${bytes.length} bytes instead of ${length}`,
+		);
+	}
+	return bytes;
+}
+
 let newPublicKey: (params: Params, entries: Int32Array) => PublicKey;
 let newSecretKey: (
 	params: Params,
@@ -277,7 +287,7 @@ class Params {
 		publicKey: PublicKey;
 		secretKey: SecretKey;
 	} {
-		return this.keypairFromSeed(rng(SEED_LEN));
+		return this.keypairFromSeed(random(rng, SEED_LEN));
 	}
 
 	/**
@@ -581,7 +591,7 @@ export class SecretKey {
 	): Uint8Array {
 		const p = this.params;
 		const { bits, v, m: o, words, vinegarWords, vinegarBytes, rows } = p;
-		const salt = rng(SALT_LEN);
+		const salt = random(rng, SALT_LEN);
 
 		const h = xof();
 		h.update(msg);

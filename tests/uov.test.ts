@@ -106,6 +106,10 @@ for (const p of variants) {
 					() => p.keypairFromSeed(wrong(32)),
 				];
 				for (const fn of calls) expect(errorCode(fn)).toBe("InvalidLength");
+
+				const rng = (length: number) => new Uint8Array(length + diff);
+				expect(() => secretKey.sign(msg, rng)).toThrow("random source");
+				expect(() => p.keypair(rng)).toThrow("random source");
 			}
 		});
 

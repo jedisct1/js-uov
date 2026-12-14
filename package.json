@@ -21,11 +21,12 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:example": "bun build ./examples/entry.ts --outfile=examples/uov.bundle.js --target=browser --minify",
     "prepublishOnly": "bun run build",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check src/ tests/ bench/ scripts/",
-    "format": "biome check --write src/ tests/ bench/ scripts/",
+    "lint": "biome check src/ tests/ bench/ scripts/ examples/entry.ts",
+    "format": "biome check --write src/ tests/ bench/ scripts/ examples/entry.ts",
     "bench": "bun run bench/benchmark.ts"
   },
   "keywords": [

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UOV Demo</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 600px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 80px;
+      margin: 0.5rem 0;
+      font-family: monospace;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+    }
+
+    pre {
+      background: #f5f5f5;
+      padding: 1rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>UOV Demo</h1>
+  <textarea id="message">Hello, world!</textarea>
+  <button id="run">Sign &amp; Verify</button>
+  <pre id="output"></pre>
+
+  <script src="uov.bundle.js"></script>
+  <script>
+    const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+    const ms = start => `${(performance.now() - start).toFixed(2)} ms`;
+    let keys;
+
+    document.getElementById('run').onclick = () => {
+      const msg = new TextEncoder().encode(document.getElementById('message').value);
+      let start = performance.now();
+      const keygenTime = keys ? 'reused' : (keys = UOV.UOV_IS.keypair(), ms(start));
+      const { publicKey, secretKey } = keys;
+
+      start = performance.now();
+      const sig = secretKey.sign(msg);
+      const signTime = ms(start);
+
+      start = performance.now();
+      let result = 'valid';
+      try {
+        publicKey.verify(msg, sig);
+      } catch (e) {
+        result = `${e.code}: ${e.message}`;
+      }
+      const verifyTime = ms(start);
+
+      document.getElementById('output').textContent =
+        `Key pair:   ${keygenTime}
+Signature:  ${sig.length} bytes, ${signTime}
+${hex(sig)}
+Verify:     ${result}, ${verifyTime}`;
+    };
+  </script>
+</body>
+
+</html>

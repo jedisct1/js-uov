@@ -28,6 +28,7 @@ In JavaScript, `UOV_IS` also signs and verifies faster than the [noble](https://
   - [Table of Contents](#table-of-contents)
   - [Installation](#installation)
   - [Quickstart](#quickstart)
+  - [Choosing a variant](#choosing-a-variant)
   - [Usage](#usage)
     - [Saving keys](#saving-keys)
     - [Compressed public keys](#compressed-public-keys)
@@ -58,6 +59,19 @@ publicKey.verify(msg, sig);
 
 Randomness comes from the Web Crypto API by default.
 To use something else, pass `keypair()` or `sign()` a function that takes a length and returns that many secure random bytes.
+
+## Choosing a variant
+
+| Name      | Security level |      Public key | Compressed public key | Signature |
+| --------- | :------------: | --------------: | --------------------: | --------: |
+| `UOV_IS`  |  NIST level 1  |   412,160 bytes |          66,576 bytes |  96 bytes |
+| `UOV_IP`  |  NIST level 1  |   321,300 bytes |          46,591 bytes | 135 bytes |
+| `UOV_III` |  NIST level 3  | 1,347,912 bytes |         189,232 bytes | 209 bytes |
+| `UOV_V`   |  NIST level 5  | 3,232,320 bytes |         446,992 bytes | 275 bytes |
+
+`UOV_IS` is generally the only variant you need.
+
+`UOV_IP` has a smaller public key, but larger signatures, and it's slower in JavaScript.
 
 ## Usage
 

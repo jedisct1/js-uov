@@ -33,6 +33,7 @@ In JavaScript, `UOV_IS` also signs and verifies faster than the [noble](https://
     - [Saving keys](#saving-keys)
     - [Compressed public keys](#compressed-public-keys)
     - [Errors](#errors)
+    - [Large messages](#large-messages)
   - [Browser example](#browser-example)
 
 ## Installation
@@ -149,6 +150,52 @@ function isValid(publicKey: PublicKey, msg: Uint8Array, sig: Uint8Array): boolea
 ```
 
 Other errors, such as a missing Web Crypto API or a random source that returns the wrong number of bytes, aren't `UovError`s.
+
+### Large messages
+
+When a message is large, most of the time is spent hashing it with SHAKE256.
+
+So you can use a faster hash function instead, such as BLAKE3 or KT128.
+There's almost nothing to gain with short messages.
+
+Pass a function that returns a new hasher every time it's called, with `update()`, `clone()` and `finalize()` methods.
+
+Here's an example with BLAKE3 from the `@noble/hashes` package:
+
+```typescript
+import { blake3 } from "@noble/hashes/blake3.js";
+import { UOV_IS, type Xof } from "uov-signatures";
+
+class Blake3 implements Xof {
+  constructor(private hasher = blake3.create()) {}
+
+  update(data: Uint8Array): void {
+    this.hasher.update(data);
+  }
+
+  clone(): Xof {
+    return new Blake3(this.hasher.clone());
+  }
+
+  finalize(out: Uint8Array): void {
+    this.hasher.xofInto(out);
+  }
+}
+
+const xof = () => new Blake3();
+const { publicKey, secretKey } = UOV_IS.keypair();
+const msg = new TextEncoder().encode("hello");
+
+const sig = secretKey.signWithXof(msg, xof);
+publicKey.verifyWithXof(msg, sig, xof);
+```
+
+BLAKE3 and KT128 are strong enough for `UOV_IS` and `UOV_IP`. With `UOV_III` and `UOV_V`, use TurboSHAKE256 or KT256.
+
+The hash function also sees the secret seed.
+So it has to be a cryptographic one that runs in constant time, and you have to trust its code.
+
+You can keep the same keys, but these signatures can only be verified with the same hash function, so other UOV libraries won't accept them.
 
 ## Browser example
 

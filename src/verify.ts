@@ -232,18 +232,20 @@ function addTriangle(
 }
 
 /**
- * Returns `sum over c of c * buckets[c]`, doubling the partial sum for each bit of c, from the top one.
+ * Returns `sum over c of c * buckets[c]`, overwriting the buckets.
  */
 function combine(bits: number, buckets: Int32Array, words: number): Int32Array {
 	const y = new Int32Array(words);
-	const size = 1 << bits;
 	for (let b = bits - 1; b >= 0; b--) {
-		for (let k = 0; k < words; k++) {
-			let r = double(bits, y[k]!);
-			for (let c = 1 << b; c < size; c = (c + 1) | (1 << b)) {
-				r ^= buckets[c * words + k]!;
+		for (let k = 0; k < words; k++) y[k] = double(bits, y[k]!);
+		// The upper half has bit b set: add it, then fold it into the lower half for the lower bits.
+		const half = (1 << b) * words;
+		for (let at = 0; at < half; at += words) {
+			for (let k = 0; k < words; k++) {
+				const u = buckets[at + half + k]!;
+				y[k]! ^= u;
+				buckets[at + k]! ^= u;
 			}
-			y[k] = r;
 		}
 	}
 	return y;

@@ -90,15 +90,14 @@ export function verifyMap(
 		addGrouped(n, v, rows, entries, w, table, buckets);
 	} else {
 		const addRows = ADD_ROWS[words]!;
-		const rowOf = (i: number) => table.subarray(w[i]! << 8, (w[i]! + 1) << 8);
 		for (let i = 0; i < v; i++) {
-			addRows(entries, rows.p1[i]!, rowOf(i), w, i, v, buckets);
+			addRows(entries, rows.p1[i]!, table, w[i]! << 8, w, i, v, buckets);
 		}
 		for (let i = 0; i < v; i++) {
-			addRows(entries, rows.p2[i]!, rowOf(i), w, v, n, buckets);
+			addRows(entries, rows.p2[i]!, table, w[i]! << 8, w, v, n, buckets);
 		}
 		for (let i = v; i < n; i++) {
-			addRows(entries, rows.p3[i - v]!, rowOf(i), w, i, n, buckets);
+			addRows(entries, rows.p3[i - v]!, table, w[i]! << 8, w, i, n, buckets);
 		}
 	}
 	return combine(bits, buckets, words);
@@ -125,7 +124,7 @@ function addGrouped(
 	const p2 = rows.p2;
 
 	for (let c = 1; c < 16; c++) {
-		const coefs = table.subarray(c << 4, (c + 1) << 4);
+		const row = c << 4;
 		const vEnd = vStarts[c + 1]!;
 		let t = vStarts[c]!;
 		for (; t + 3 < vEnd; t += 4) {
@@ -141,7 +140,8 @@ function addGrouped(
 				p2[b]!,
 				p2[d]!,
 				p2[e]!,
-				coefs,
+				table,
+				row,
 				w,
 				v,
 				n,
@@ -150,10 +150,10 @@ function addGrouped(
 		}
 		for (; t + 1 < vEnd; t += 2) {
 			const [a, b] = [order[t]!, order[t + 1]!];
-			addRows8x2(entries, p2[a]!, p2[b]!, coefs, w, v, n, buckets);
+			addRows8x2(entries, p2[a]!, p2[b]!, table, row, w, v, n, buckets);
 		}
 		if (t < vEnd) {
-			addRows8x1(entries, p2[order[t]!]!, coefs, w, v, n, buckets);
+			addRows8x1(entries, p2[order[t]!]!, table, row, w, v, n, buckets);
 		}
 
 		addTriangle(
@@ -164,7 +164,8 @@ function addGrouped(
 			vStarts[c]!,
 			vEnd,
 			v,
-			coefs,
+			table,
+			row,
 			w,
 			buckets,
 		);
@@ -176,7 +177,8 @@ function addGrouped(
 			oStarts[c]!,
 			oStarts[c + 1]!,
 			n,
-			coefs,
+			table,
+			row,
 			w,
 			buckets,
 		);
@@ -212,7 +214,8 @@ function addTriangle(
 	from: number,
 	to: number,
 	end: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	buckets: Int32Array,
 ): void {
@@ -222,12 +225,12 @@ function addTriangle(
 		const k = order[t + 1]!;
 		const pi = starts[i - first]!;
 		const pk = starts[k - first]!;
-		addRows8x1(entries, pi, coefs, w, i, k, buckets);
-		addRows8x2(entries, pi, pk, coefs, w, k, end, buckets);
+		addRows8x1(entries, pi, table, row, w, i, k, buckets);
+		addRows8x2(entries, pi, pk, table, row, w, k, end, buckets);
 	}
 	if (t < to) {
 		const i = order[t]!;
-		addRows8x1(entries, starts[i - first]!, coefs, w, i, end, buckets);
+		addRows8x1(entries, starts[i - first]!, table, row, w, i, end, buckets);
 	}
 }
 

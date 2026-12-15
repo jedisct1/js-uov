@@ -1069,7 +1069,8 @@ export function mulAdd8hiw4(
 export function addRows8x1(
 	entries: Int32Array,
 	p: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	from: number,
 	to: number,
@@ -1077,7 +1078,7 @@ export function addRows8x1(
 ): void {
 	p = (p + Math.imul(from, 8)) | 0;
 	for (let j = from; j < to; j++) {
-		const b = Math.imul(coefs[w[j]!]!, 8);
+		const b = Math.imul(table[(row + w[j]!) | 0]!, 8);
 		buckets[b]! ^= entries[p]!;
 		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
 		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
@@ -1094,7 +1095,8 @@ export function addRows8x2(
 	entries: Int32Array,
 	p: number,
 	q: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	from: number,
 	to: number,
@@ -1103,7 +1105,7 @@ export function addRows8x2(
 	p = (p + Math.imul(from, 8)) | 0;
 	q = (q + Math.imul(from, 8)) | 0;
 	for (let j = from; j < to; j++) {
-		const b = Math.imul(coefs[w[j]!]!, 8);
+		const b = Math.imul(table[(row + w[j]!) | 0]!, 8);
 		buckets[b]! ^= entries[p]! ^ entries[q]!;
 		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]! ^ entries[(q + 1) | 0]!;
 		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]! ^ entries[(q + 2) | 0]!;
@@ -1123,7 +1125,8 @@ export function addRows8x4(
 	q: number,
 	r: number,
 	s: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	from: number,
 	to: number,
@@ -1134,7 +1137,7 @@ export function addRows8x4(
 	r = (r + Math.imul(from, 8)) | 0;
 	s = (s + Math.imul(from, 8)) | 0;
 	for (let j = from; j < to; j++) {
-		const b = Math.imul(coefs[w[j]!]!, 8);
+		const b = Math.imul(table[(row + w[j]!) | 0]!, 8);
 		buckets[b]! ^= entries[p]! ^ entries[q]! ^ entries[r]! ^ entries[s]!;
 		buckets[(b + 1) | 0]! ^=
 			entries[(p + 1) | 0]! ^
@@ -1181,7 +1184,8 @@ export function addRows8x4(
 export function addRows12x1(
 	entries: Int32Array,
 	p: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	from: number,
 	to: number,
@@ -1189,7 +1193,7 @@ export function addRows12x1(
 ): void {
 	p = (p + Math.imul(from, 12)) | 0;
 	for (let j = from; j < to; j++) {
-		const b = Math.imul(coefs[w[j]!]!, 12);
+		const b = Math.imul(table[(row + w[j]!) | 0]!, 12);
 		buckets[b]! ^= entries[p]!;
 		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
 		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
@@ -1209,7 +1213,8 @@ export function addRows12x1(
 export function addRows18x1(
 	entries: Int32Array,
 	p: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	from: number,
 	to: number,
@@ -1217,7 +1222,7 @@ export function addRows18x1(
 ): void {
 	p = (p + Math.imul(from, 18)) | 0;
 	for (let j = from; j < to; j++) {
-		const b = Math.imul(coefs[w[j]!]!, 18);
+		const b = Math.imul(table[(row + w[j]!) | 0]!, 18);
 		buckets[b]! ^= entries[p]!;
 		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
 		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;
@@ -1243,7 +1248,8 @@ export function addRows18x1(
 export function addRows24x1(
 	entries: Int32Array,
 	p: number,
-	coefs: Uint8Array,
+	table: Uint8Array,
+	row: number,
 	w: Uint8Array,
 	from: number,
 	to: number,
@@ -1251,7 +1257,7 @@ export function addRows24x1(
 ): void {
 	p = (p + Math.imul(from, 24)) | 0;
 	for (let j = from; j < to; j++) {
-		const b = Math.imul(coefs[w[j]!]!, 24);
+		const b = Math.imul(table[(row + w[j]!) | 0]!, 24);
 		buckets[b]! ^= entries[p]!;
 		buckets[(b + 1) | 0]! ^= entries[(p + 1) | 0]!;
 		buckets[(b + 2) | 0]! ^= entries[(p + 2) | 0]!;

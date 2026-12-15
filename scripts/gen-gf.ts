@@ -83,7 +83,7 @@ function mulAddImplementation(bits: number, width: number, first = 0): string {
 }
 
 /**
- * For verification: adds public key entries to the bucket of their coefficient.
+ * For verification: adds public key entries to the bucket of their coefficient, looked up in `table` from `row`.
  *
  * With several rows, they have the same coefficient, so their entries are added together first.
  */
@@ -93,14 +93,16 @@ function bucketImplementation(words: number, rows: number): string {
 	lines.push(`export function addRows${words}x${rows}(`);
 	lines.push("\tentries: Int32Array,");
 	for (const name of names) lines.push(`\t${name}: number,`);
-	lines.push("\tcoefs: Uint8Array, w: Uint8Array, from: number, to: number,");
+	lines.push(
+		"\ttable: Uint8Array, row: number, w: Uint8Array, from: number, to: number,",
+	);
 	lines.push("\tbuckets: Int32Array,");
 	lines.push("): void {");
 	for (const name of names) {
 		lines.push(`${name} = (${name} + Math.imul(from, ${words})) | 0;`);
 	}
 	lines.push(`for (let j = from; j < to; j++) {`);
-	lines.push(`const b = Math.imul(coefs[w[j]!]!, ${words});`);
+	lines.push(`const b = Math.imul(table[(row + w[j]!) | 0]!, ${words});`);
 	for (let k = 0; k < words; k++) {
 		const sum = names
 			.map((name) => `entries[${k === 0 ? name : `(${name} + ${k}) | 0`}]!`)

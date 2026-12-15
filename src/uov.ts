@@ -181,13 +181,14 @@ class Params {
 
 	/**
 	 * @internal
-	 * Computes everything a key pair is made of, from a 32-byte seed.
+	 * Computes the public key from a 32-byte seed, and returns what the secret key also needs.
 	 */
 	expandSeed(seed: Uint8Array): {
 		pkSeed: Uint8Array;
 		oBytes: Uint8Array;
+		oElems: Uint8Array;
 		pk: Int32Array;
-		s: Int32Array;
+		a: Int32Array;
 	} {
 		const { bits, v, m: o, words, rows } = this;
 		const h = new Uint8Array(PK_SEED_LEN + this.vinegarBytes * o);
@@ -223,31 +224,6 @@ class Params {
 			);
 		}
 
-		// S = a + P1^T * O
-		const s = a.slice();
-		const column = new Int32Array(v * words);
-		for (let k = 0; k < v; k++) {
-			for (let i = 0; i <= k; i++) {
-				const at = rows.p1[i]! + k * words;
-				column.set(p1.subarray(at, at + words), i * words);
-			}
-			mulAdd(
-				bits,
-				oElems,
-				0,
-				v,
-				k + 1,
-				column,
-				0,
-				words,
-				s,
-				k * o * words,
-				words,
-				o,
-				words,
-			);
-		}
-
 		// P3 = UT(O^T * a)
 		const ota = new Int32Array(o * o * words);
 		for (let j = 0; j < o; j++) {
@@ -276,7 +252,7 @@ class Params {
 				}
 			}
 		}
-		return { pkSeed, oBytes, pk, s };
+		return { pkSeed, oBytes, oElems, pk, a };
 	}
 
 	/**
@@ -306,8 +282,34 @@ class Params {
 				`The seed must be ${SEED_LEN} bytes long, not ${seed.length}`,
 			);
 		}
-		const { oBytes, pk, s } = this.expandSeed(seed);
-		const p1 = pk.slice(0, this.p1Entries * this.words);
+		const { bits, v, m: o, words, rows } = this;
+		const { oBytes, oElems, pk, a } = this.expandSeed(seed);
+		const p1 = pk.slice(0, this.p1Entries * words);
+
+		// S = a + P1^T * O, written over a
+		const s = a;
+		const column = new Int32Array(v * words);
+		for (let k = 0; k < v; k++) {
+			for (let i = 0; i <= k; i++) {
+				const at = rows.p1[i]! + k * words;
+				column.set(p1.subarray(at, at + words), i * words);
+			}
+			mulAdd(
+				bits,
+				oElems,
+				0,
+				v,
+				k + 1,
+				column,
+				0,
+				words,
+				s,
+				k * o * words,
+				words,
+				o,
+				words,
+			);
+		}
 
 		return {
 			publicKey: newPublicKey(this, pk),

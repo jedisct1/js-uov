@@ -24,7 +24,6 @@ const ADD_ROWS: Record<number, typeof addRows12x1> = {
  * Where each row of P1, P2 and P3 starts in the public key, in words.
  *
  * Each offset is where the row's column 0 would be, even if the row starts later.
- * `p3[0]` is row v.
  */
 export interface Rows {
 	p1: Int32Array;
@@ -35,7 +34,7 @@ export interface Rows {
 export function rowStarts(n: number, v: number, words: number): Rows {
 	const p1 = new Int32Array(v);
 	const p2 = new Int32Array(v);
-	const p3 = new Int32Array(n - v);
+	const p3 = new Int32Array(n);
 	let p = 0;
 	for (let i = 0; i < v; i++) {
 		p1[i] = p - i * words;
@@ -46,7 +45,7 @@ export function rowStarts(n: number, v: number, words: number): Rows {
 		p += (n - v) * words;
 	}
 	for (let i = v; i < n; i++) {
-		p3[i - v] = p - i * words;
+		p3[i] = p - i * words;
 		p += (n - i) * words;
 	}
 	return { p1, p2, p3 };
@@ -97,7 +96,7 @@ export function verifyMap(
 			addRows(entries, rows.p2[i]!, table, w[i]! << 8, w, v, n, buckets);
 		}
 		for (let i = v; i < n; i++) {
-			addRows(entries, rows.p3[i - v]!, table, w[i]! << 8, w, i, n, buckets);
+			addRows(entries, rows.p3[i]!, table, w[i]! << 8, w, i, n, buckets);
 		}
 	}
 	return combine(bits, buckets, words);
@@ -159,7 +158,6 @@ function addGrouped(
 		addTriangle(
 			entries,
 			rows.p1,
-			0,
 			order,
 			vStarts[c]!,
 			vEnd,
@@ -172,7 +170,6 @@ function addGrouped(
 		addTriangle(
 			entries,
 			rows.p3,
-			v,
 			order,
 			oStarts[c]!,
 			oStarts[c + 1]!,
@@ -209,7 +206,6 @@ function sortRows(
 function addTriangle(
 	entries: Int32Array,
 	starts: Int32Array,
-	first: number,
 	order: Uint16Array,
 	from: number,
 	to: number,
@@ -223,14 +219,14 @@ function addTriangle(
 	for (; t + 1 < to; t += 2) {
 		const i = order[t]!;
 		const k = order[t + 1]!;
-		const pi = starts[i - first]!;
-		const pk = starts[k - first]!;
+		const pi = starts[i]!;
+		const pk = starts[k]!;
 		addRows8x1(entries, pi, table, row, w, i, k, buckets);
 		addRows8x2(entries, pi, pk, table, row, w, k, end, buckets);
 	}
 	if (t < to) {
 		const i = order[t]!;
-		addRows8x1(entries, starts[i - first]!, table, row, w, i, end, buckets);
+		addRows8x1(entries, starts[i]!, table, row, w, i, end, buckets);
 	}
 }
 

@@ -121,9 +121,10 @@ describe("solve", () => {
 				}
 				const singular = round % 8 === 7 && unknowns > 5;
 				if (singular) l.copyWithin(5 * words, 0, words);
+				// Zero pivots, so that the solver has to look further down.
 				if (round % 2 === 0) {
-					for (let c = 0; c < Math.min(3, unknowns); c++) {
-						setElem(bits, bytes, c * words * 4, 0, 0);
+					for (let i = 0; i < Math.min(3, unknowns - 1); i++) {
+						setElem(bits, bytes, 0, i, 0);
 					}
 				}
 				const original = new Uint8Array(bytes);

@@ -135,16 +135,15 @@ for (const p of variants) {
 		});
 
 		test("logging a secret key doesn't show it", () => {
-			const hex = Buffer.from(secretKey.seed()).toString("hex");
 			for (const text of [
 				String(secretKey),
 				JSON.stringify(secretKey),
 				JSON.stringify({ ...secretKey }),
 				Bun.inspect(secretKey),
 			]) {
+				// The seed would have digits, in any format.
 				expect(text).toContain(p.name);
-				expect(text).not.toContain(hex);
-				expect(text.length).toBeLessThan(300);
+				expect(text.replace(p.name, "")).not.toMatch(/[0-9]/);
 			}
 		});
 	});

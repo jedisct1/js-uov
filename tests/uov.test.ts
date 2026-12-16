@@ -118,7 +118,7 @@ for (const p of variants) {
 			expect(errorCode(() => zero.sign(msg))).toBe("SigningFailed");
 		});
 
-		test("another XOF can be used, and it can't change the key", () => {
+		test("another XOF can be used, even one that clears what it hashes", () => {
 			const xof = () => new Blake3Xof();
 			const sig = secretKey.signWithXof(msg, xof);
 			publicKey.verifyWithXof(msg, sig, xof);
@@ -127,7 +127,9 @@ for (const p of variants) {
 			);
 
 			const seed = secretKey.seed();
-			secretKey.signWithXof(new Uint8Array(8), () => new ClearingXof());
+			const zeros = new Uint8Array(8);
+			const cleared = secretKey.signWithXof(zeros, () => new ClearingXof());
+			publicKey.verifyWithXof(zeros, cleared, xof);
 			expect(secretKey.seed()).toEqual(seed);
 		});
 

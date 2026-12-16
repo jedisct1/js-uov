@@ -597,10 +597,10 @@ export class SecretKey {
 
 		const h = xof();
 		h.update(msg);
-		h.update(salt);
+		// Copies, so that a custom XOF can't change the salt or the key.
+		h.update(salt.slice());
 		const y = new Uint8Array(p.vectorBytes);
 		h.clone().finalize(y);
-		// A copy, so that a custom XOF can't change the key.
 		h.update(this.#seed.slice());
 
 		const vinegar = new Int32Array(vinegarWords);

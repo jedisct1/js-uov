@@ -58,15 +58,16 @@ for (const p of variants) {
 		const msg = new TextEncoder().encode("hello");
 
 		test("keys can be saved and loaded again", () => {
-			// Buffers that the caller changes afterwards.
 			const seed = Buffer.from(secretKey.seed());
 			const bytes = Buffer.from(secretKey.toBytes());
 			const loaded = [
 				p.keypairFromSeed(seed).secretKey,
 				SecretKey.fromBytes(p, bytes),
 			];
-			seed.fill(0);
-			bytes.fill(0);
+			// Keys don't share memory with what they're given or what they return.
+			for (const b of [seed, bytes, secretKey.seed(), secretKey.toBytes()]) {
+				b.fill(0);
+			}
 			for (const sk of loaded) {
 				expect(sk.toBytes()).toEqual(secretKey.toBytes());
 				publicKey.verify(msg, sk.sign(msg));

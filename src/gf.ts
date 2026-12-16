@@ -51,7 +51,7 @@ export function pack(
 		return;
 	}
 	for (let i = 0; i < elems.length; i += 2) {
-		out[off + (i >>> 1)] = elems[i]! | (elems[i + 1]! << 4);
+		out[off + (i >>> 1)] = elems[i]! | ((elems[i + 1] ?? 0) << 4);
 	}
 }
 

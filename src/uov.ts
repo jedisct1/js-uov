@@ -91,6 +91,7 @@ function random(rng: RandomSource, length: number): Uint8Array {
 	return bytes;
 }
 
+let rowsOf: (params: Params) => Rows;
 let newPublicKey: (params: Params, entries: Int32Array) => PublicKey;
 let newSecretKey: (
 	params: Params,
@@ -128,8 +129,7 @@ class Params {
 	readonly p12Entries: number;
 	/** @internal Entries in P1, P2 and P3. */
 	readonly entries: number;
-	/** @internal Where each row of P1, P2 and P3 starts. */
-	readonly rows: Rows;
+	readonly #rows: Rows;
 
 	readonly publicKeyLen: number;
 	readonly compressedPublicKeyLen: number;
@@ -151,13 +151,17 @@ class Params {
 		this.p1Entries = (v * (v + 1)) / 2;
 		this.p12Entries = this.p1Entries + v * m;
 		this.entries = (n * (n + 1)) / 2;
-		this.rows = rowStarts(n, v, this.words);
+		this.#rows = rowStarts(n, v, this.words);
 		const p12Len = this.vectorBytes * this.p12Entries;
 		this.publicKeyLen = this.vectorBytes * this.entries;
 		this.compressedPublicKeyLen = PK_SEED_LEN + this.publicKeyLen - p12Len;
 		this.secretKeyLen = SEED_LEN + this.vinegarBytes * m + p12Len;
 		this.signatureLen = (n * bits) / 8 + SALT_LEN;
 		Object.freeze(this);
+	}
+
+	static {
+		rowsOf = (params) => params.#rows;
 	}
 
 	/**
@@ -190,7 +194,8 @@ class Params {
 		pk: Int32Array;
 		a: Int32Array;
 	} {
-		const { bits, v, m: o, words, rows } = this;
+		const { bits, v, m: o, words } = this;
+		const rows = this.#rows;
 		const h = new Uint8Array(PK_SEED_LEN + this.vinegarBytes * o);
 		const xof = new Shake256();
 		xof.update(seed);
@@ -282,7 +287,8 @@ class Params {
 				`The seed must be ${SEED_LEN} bytes long, not ${seed.length}`,
 			);
 		}
-		const { bits, v, m: o, words, rows } = this;
+		const { bits, v, m: o, words } = this;
+		const rows = this.#rows;
 		const { oBytes, oElems, pk, a } = this.expandSeed(seed);
 		const p1 = pk.slice(0, this.p1Entries * words);
 
@@ -403,7 +409,7 @@ export class PublicKey {
 			);
 		}
 		const w = unpack(p.bits, sig, 0, p.n);
-		const y = verifyMap(p.bits, p.n, p.v, p.words, p.rows, this.#entries, w);
+		const y = verifyMap(p.bits, p.n, p.v, p.words, rowsOf(p), this.#entries, w);
 
 		const h = xof();
 		h.update(msg);
@@ -592,7 +598,8 @@ export class SecretKey {
 		rng: RandomSource = randomBytes,
 	): Uint8Array {
 		const p = this.params;
-		const { bits, v, m: o, words, vinegarWords, vinegarBytes, rows } = p;
+		const { bits, v, m: o, words, vinegarWords, vinegarBytes } = p;
+		const rows = rowsOf(p);
 		const salt = random(rng, SALT_LEN);
 
 		const h = xof();

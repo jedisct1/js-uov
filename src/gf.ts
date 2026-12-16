@@ -62,7 +62,7 @@ export function wordsFor(bits: number, count: number): number {
 /**
  * Copies `count` packed vectors into words, so that each one starts on a word boundary.
  *
- * The padding is cleared, and the source and the destination must not overlap.
+ * `dst` has to start out zeroed, and can't overlap `src`.
  */
 export function loadVectors(
 	src: Uint8Array,
@@ -82,7 +82,6 @@ export function loadVectors(
 		const from = srcOff + i * vectorBytes;
 		const to = (dstOff + i * words) * 4;
 		out.set(src.subarray(from, from + vectorBytes), to);
-		out.fill(0, to + vectorBytes, to + words * 4);
 	}
 }
 

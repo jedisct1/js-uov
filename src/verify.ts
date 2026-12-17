@@ -236,15 +236,16 @@ function addTriangle(
 function combine(bits: number, buckets: Int32Array, words: number): Int32Array {
 	const y = new Int32Array(words);
 	for (let b = bits - 1; b >= 0; b--) {
-		for (let k = 0; k < words; k++) y[k] = double(bits, y[k]!);
 		// The upper half has bit b set: add it, then fold it into the lower half for the lower bits.
 		const half = (1 << b) * words;
-		for (let at = 0; at < half; at += words) {
-			for (let k = 0; k < words; k++) {
-				const u = buckets[at + half + k]!;
-				y[k]! ^= u;
-				buckets[at + k]! ^= u;
+		for (let k = 0; k < words; k++) {
+			let sum = double(bits, y[k]!);
+			for (let at = k; at < half; at += words) {
+				const u = buckets[at + half]!;
+				sum ^= u;
+				buckets[at]! ^= u;
 			}
+			y[k] = sum;
 		}
 	}
 	return y;

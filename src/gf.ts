@@ -273,8 +273,7 @@ export function solve(
 			row[t] = (bytes[at]! >>> shift) & mask;
 			at += rowBytes;
 		}
-		// So that the elimination also scales the pivot row.
-		bytes[i * rowBytes + byte]! ^= 1 << shift;
+		bytes[i * rowBytes + byte]! ^= 1 << shift; // so that the elimination also scales the pivot row
 
 		const candidates = Math.min(unknowns - i, window);
 		let found = 0;

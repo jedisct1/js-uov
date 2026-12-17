@@ -141,9 +141,8 @@ for (const p of variants) {
 				JSON.stringify({ ...secretKey }),
 				Bun.inspect(secretKey),
 			]) {
-				// The seed would have digits, in any format.
 				expect(text).toContain(p.name);
-				expect(text.replace(p.name, "")).not.toMatch(/[0-9]/);
+				expect(text.replace(p.name, "")).not.toMatch(/[0-9]/); // a seed would have digits
 			}
 		});
 	});

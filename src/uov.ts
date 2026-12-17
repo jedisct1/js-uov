@@ -303,7 +303,7 @@ class Params {
 		const { oBytes, oElems, pk, a } = this.expandSeed(seed);
 		const p1 = pk.slice(0, this.p1Entries * words);
 
-		// S = a + P1^T * O, written over a
+		// S = a + P1^T * O
 		const s = a;
 		const column = new Int32Array(v * words);
 		for (let k = 0; k < v; k++) {
@@ -473,8 +473,7 @@ export class SecretKey {
 	) {
 		const { m, vinegarBytes, vinegarWords } = params;
 		this.params = params;
-		// Not seed.slice(), which doesn't copy a Node Buffer.
-		this.#seed = new Uint8Array(seed);
+		this.#seed = new Uint8Array(seed); // not seed.slice(), which doesn't copy a Node Buffer
 		this.#oColumns = new Int32Array(m * vinegarWords);
 		loadVectors(oBytes, 0, m, vinegarBytes, this.#oColumns, 0, vinegarWords);
 		this.#p1 = p1;
@@ -615,18 +614,17 @@ export class SecretKey {
 
 		const h = xof();
 		h.update(msg);
-		// Copies, so that a custom XOF can't change the salt or the key.
-		h.update(salt.slice());
+		h.update(salt.slice()); // a copy, so that a custom XOF can't change the signature
 		const y = new Uint8Array(p.vectorBytes);
 		h.clone().finalize(y);
-		h.update(this.#seed.slice());
+		h.update(this.#seed.slice()); // a copy, so that a custom XOF can't change the key
 
 		const vinegar = new Int32Array(vinegarWords);
 		const vinegarBytesView = bytesOf(vinegar).subarray(0, vinegarBytes);
 		const l = new Int32Array((o + 1) * words);
 		const rhs = o * words;
 		const px = new Int32Array(v * words);
-		// pqov also tries ctr = 255, but then returns an error even if it worked.
+		// pqov also tries ctr = 255, but then fails even if it worked.
 		for (let ctr = 0; ctr < 255; ctr++) {
 			const hv = h.clone();
 			hv.update(Uint8Array.of(ctr));

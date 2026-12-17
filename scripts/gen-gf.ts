@@ -41,6 +41,13 @@ function mulAddImplementation(bits: number, width: number, first = 0): string {
 	const lines: string[] = [];
 
 	const suffix = bits === 4 ? "" : first === 0 ? "lo" : "hi";
+	const half =
+		bits === 4
+			? ""
+			: `, for the ${first === 0 ? "low" : "high"} bits of the multiplier`;
+	lines.push(
+		`/** Adds \`A * B\` to ${width} word${width > 1 ? "s" : ""} of every row of C${half}. */`,
+	);
 	lines.push(`export function mulAdd${bits}${suffix}w${width}(`);
 	lines.push("\te: Uint8Array, eOff: number, eStride: number, inner: number,");
 	lines.push("\tb: Int32Array, bOff: number, bStride: number,");
@@ -90,6 +97,10 @@ function mulAddImplementation(bits: number, width: number, first = 0): string {
 function bucketImplementation(words: number, rows: number): string {
 	const names = ["p", "q", "r", "s"].slice(0, rows);
 	const lines: string[] = [];
+	const what = rows === 1 ? "a row" : `${rows} rows with the same coefficient`;
+	lines.push(
+		`/** Adds the entries of ${what} to their buckets, with ${words} words per entry. */`,
+	);
 	lines.push(`export function addRows${words}x${rows}(`);
 	lines.push("\tentries: Int32Array,");
 	for (const name of names) lines.push(`\t${name}: number,`);
@@ -121,6 +132,9 @@ function bucketImplementation(words: number, rows: number): string {
 function scaleImplementation(bits: number): string {
 	const planes = Array.from({ length: bits }, (_, p) => p);
 	const lines: string[] = [];
+	lines.push(
+		`/** Adds \`e[eOff + r] * B\` to every row r of C, from \`B * x^p\` for each bit p. */`,
+	);
 	lines.push(`export function scaleAdd${bits}(`);
 	lines.push("\tmultiples: Int32Array, e: Uint8Array, eOff: number,");
 	lines.push(
@@ -160,7 +174,7 @@ implementations.push(
 
 const tables = ["4", "8lo", "8hi"].map((kind) => {
 	const names = WIDTHS.map((width) => `mulAdd${kind}w${width}`);
-	return `export const MUL_ADD${kind.toUpperCase()} = [${names.join(", ")}];`;
+	return `/** By number of words, minus one. */\nexport const MUL_ADD${kind.toUpperCase()} = [${names.join(", ")}];`;
 });
 
 await Bun.write(

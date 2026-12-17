@@ -19,6 +19,9 @@ import {
 
 const MUL_ADD = { 4: [MUL_ADD4], 8: [MUL_ADD8LO, MUL_ADD8HI] };
 
+/**
+ * Returns a byte view of the same memory.
+ */
 export function bytesOf(words: Int32Array): Uint8Array {
 	return new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
 }
@@ -40,6 +43,9 @@ export function unpack(
 	return out;
 }
 
+/**
+ * Packs elements, one per byte, into `out` at `off`.
+ */
 export function pack(
 	bits: number,
 	elems: Uint8Array,
@@ -55,6 +61,9 @@ export function pack(
 	}
 }
 
+/**
+ * Returns how many 32-bit words `count` elements take.
+ */
 export function wordsFor(bits: number, count: number): number {
 	return Math.ceil((count * bits) / 32);
 }
@@ -85,6 +94,9 @@ export function loadVectors(
 	}
 }
 
+/**
+ * Copies `count` vectors from words back to packed bytes, like `loadVectors()` in reverse.
+ */
 export function storeVectors(
 	src: Int32Array,
 	srcOff: number,
@@ -193,6 +205,9 @@ export function double(bits: number, t: number): number {
 	return ((t & 0x7f7f7f7f) << 1) ^ h ^ (h << 1) ^ (h << 3) ^ (h << 4);
 }
 
+/**
+ * Multiplies two elements, in constant time.
+ */
 export function mul(bits: number, a: number, b: number): number {
 	const top = bits - 1;
 	const reduce = bits === 4 ? 0x03 : 0x1b;

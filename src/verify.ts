@@ -31,6 +31,9 @@ export interface Rows {
 	p3: Int32Array;
 }
 
+/**
+ * Computes the row starts for n variables, v of them vinegar, and entries of `words` words.
+ */
 export function rowStarts(n: number, v: number, words: number): Rows {
 	const p1 = new Int32Array(v);
 	const p2 = new Int32Array(v);

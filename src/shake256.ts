@@ -61,6 +61,9 @@ function store32(out: Uint8Array, off: number, x: number): void {
 	out[off + 3] = x >>> 24;
 }
 
+/**
+ * SHAKE256, the XOF that UOV uses by default.
+ */
 export class Shake256 {
 	private state = new Int32Array(50);
 	private scratch = new Int32Array(50);
@@ -78,6 +81,9 @@ export class Shake256 {
 		keccakF1600(s, this.scratch);
 	}
 
+	/**
+	 * Hashes more data.
+	 */
 	update(data: Uint8Array): void {
 		let off = 0;
 		if (this.pos > 0) {

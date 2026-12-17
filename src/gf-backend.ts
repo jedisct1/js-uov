@@ -6,6 +6,7 @@
  * In GF(256), both the "lo" and the "hi" implementations have to be applied, for the low and high bits of the multiplier.
  */
 
+/** Adds `A * B` to 1 word of every row of C. */
 export function mulAdd4w1(
 	e: Uint8Array,
 	eOff: number,
@@ -54,6 +55,7 @@ export function mulAdd4w1(
 	}
 }
 
+/** Adds `A * B` to 2 words of every row of C. */
 export function mulAdd4w2(
 	e: Uint8Array,
 	eOff: number,
@@ -121,6 +123,7 @@ export function mulAdd4w2(
 	}
 }
 
+/** Adds `A * B` to 3 words of every row of C. */
 export function mulAdd4w3(
 	e: Uint8Array,
 	eOff: number,
@@ -207,6 +210,7 @@ export function mulAdd4w3(
 	}
 }
 
+/** Adds `A * B` to 4 words of every row of C. */
 export function mulAdd4w4(
 	e: Uint8Array,
 	eOff: number,
@@ -312,6 +316,7 @@ export function mulAdd4w4(
 	}
 }
 
+/** Adds `e[eOff + r] * B` to every row r of C, from `B * x^p` for each bit p. */
 export function scaleAdd4(
 	multiples: Int32Array,
 	e: Uint8Array,
@@ -339,6 +344,7 @@ export function scaleAdd4(
 	}
 }
 
+/** Adds `e[eOff + r] * B` to every row r of C, from `B * x^p` for each bit p. */
 export function scaleAdd8(
 	multiples: Int32Array,
 	e: Uint8Array,
@@ -374,6 +380,7 @@ export function scaleAdd8(
 	}
 }
 
+/** Adds `A * B` to 1 word of every row of C, for the low bits of the multiplier. */
 export function mulAdd8low1(
 	e: Uint8Array,
 	eOff: number,
@@ -422,6 +429,7 @@ export function mulAdd8low1(
 	}
 }
 
+/** Adds `A * B` to 2 words of every row of C, for the low bits of the multiplier. */
 export function mulAdd8low2(
 	e: Uint8Array,
 	eOff: number,
@@ -489,6 +497,7 @@ export function mulAdd8low2(
 	}
 }
 
+/** Adds `A * B` to 3 words of every row of C, for the low bits of the multiplier. */
 export function mulAdd8low3(
 	e: Uint8Array,
 	eOff: number,
@@ -575,6 +584,7 @@ export function mulAdd8low3(
 	}
 }
 
+/** Adds `A * B` to 4 words of every row of C, for the low bits of the multiplier. */
 export function mulAdd8low4(
 	e: Uint8Array,
 	eOff: number,
@@ -680,6 +690,7 @@ export function mulAdd8low4(
 	}
 }
 
+/** Adds `A * B` to 1 word of every row of C, for the high bits of the multiplier. */
 export function mulAdd8hiw1(
 	e: Uint8Array,
 	eOff: number,
@@ -736,6 +747,7 @@ export function mulAdd8hiw1(
 	}
 }
 
+/** Adds `A * B` to 2 words of every row of C, for the high bits of the multiplier. */
 export function mulAdd8hiw2(
 	e: Uint8Array,
 	eOff: number,
@@ -819,6 +831,7 @@ export function mulAdd8hiw2(
 	}
 }
 
+/** Adds `A * B` to 3 words of every row of C, for the high bits of the multiplier. */
 export function mulAdd8hiw3(
 	e: Uint8Array,
 	eOff: number,
@@ -929,6 +942,7 @@ export function mulAdd8hiw3(
 	}
 }
 
+/** Adds `A * B` to 4 words of every row of C, for the high bits of the multiplier. */
 export function mulAdd8hiw4(
 	e: Uint8Array,
 	eOff: number,
@@ -1066,6 +1080,7 @@ export function mulAdd8hiw4(
 	}
 }
 
+/** Adds the entries of a row to their buckets, with 8 words per entry. */
 export function addRows8x1(
 	entries: Int32Array,
 	p: number,
@@ -1091,6 +1106,7 @@ export function addRows8x1(
 	}
 }
 
+/** Adds the entries of 2 rows with the same coefficient to their buckets, with 8 words per entry. */
 export function addRows8x2(
 	entries: Int32Array,
 	p: number,
@@ -1119,6 +1135,7 @@ export function addRows8x2(
 	}
 }
 
+/** Adds the entries of 4 rows with the same coefficient to their buckets, with 8 words per entry. */
 export function addRows8x4(
 	entries: Int32Array,
 	p: number,
@@ -1181,6 +1198,7 @@ export function addRows8x4(
 	}
 }
 
+/** Adds the entries of a row to their buckets, with 12 words per entry. */
 export function addRows12x1(
 	entries: Int32Array,
 	p: number,
@@ -1210,6 +1228,7 @@ export function addRows12x1(
 	}
 }
 
+/** Adds the entries of a row to their buckets, with 18 words per entry. */
 export function addRows18x1(
 	entries: Int32Array,
 	p: number,
@@ -1245,6 +1264,7 @@ export function addRows18x1(
 	}
 }
 
+/** Adds the entries of a row to their buckets, with 24 words per entry. */
 export function addRows24x1(
 	entries: Int32Array,
 	p: number,
@@ -1286,6 +1306,9 @@ export function addRows24x1(
 	}
 }
 
+/** By number of words, minus one. */
 export const MUL_ADD4 = [mulAdd4w1, mulAdd4w2, mulAdd4w3, mulAdd4w4];
+/** By number of words, minus one. */
 export const MUL_ADD8LO = [mulAdd8low1, mulAdd8low2, mulAdd8low3, mulAdd8low4];
+/** By number of words, minus one. */
 export const MUL_ADD8HI = [mulAdd8hiw1, mulAdd8hiw2, mulAdd8hiw3, mulAdd8hiw4];

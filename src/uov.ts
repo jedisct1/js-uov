@@ -38,8 +38,12 @@ export type UovErrorCode =
  * The error thrown when a key or a signature isn't valid, or when signing failed.
  */
 export class UovError extends Error {
+	/** Why it failed. */
 	readonly code: UovErrorCode;
 
+	/**
+	 * Creates an error with the given code and message.
+	 */
 	constructor(code: UovErrorCode, message: string) {
 		super(message);
 		this.name = "UovError";
@@ -56,6 +60,9 @@ export class UovError extends Error {
  * For levels 3 and 5, use TurboSHAKE256 or KT256.
  */
 export interface Xof {
+	/**
+	 * Hashes more data, without changing it.
+	 */
 	update(data: Uint8Array): void;
 
 	/**
@@ -131,9 +138,13 @@ class Params {
 	readonly entries: number;
 	readonly #rows: Rows;
 
+	/** Public key size, in bytes. */
 	readonly publicKeyLen: number;
+	/** Compressed public key size, in bytes. */
 	readonly compressedPublicKeyLen: number;
+	/** Secret key size, in bytes. */
 	readonly secretKeyLen: number;
+	/** Signature size, in bytes. */
 	readonly signatureLen: number;
 
 	/** @internal */
